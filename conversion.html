@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numération binaire, décimale, hexadécimale | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Numération binaire, décimale, hexadécimale</span><a class="repo" href="https://github.com/invethic/lab-numeration" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Numération binaire, décimale, hexadécimale -->
+<h1>Numération : binaire, décimal, hexadécimal</h1>
+<p class="lead">Convertir pas à pas, manipuler les bits d'un registre, s'entraîner contre la montre.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Convertir 202 en binaire puis en hexadécimal. Divisions successives par 2 : 202 = 2×101 + <b>0</b> ; 101 = 2×50 + <b>1</b> ; 50 = 2×25 + <b>0</b> ; 25 = 2×12 + <b>1</b> ; 12 = 2×6 + <b>0</b> ; 6 = 2×3 + <b>0</b> ; 3 = 2×1 + <b>1</b> ; 1 = 2×0 + <b>1</b>. On lit les restes de bas en haut : <b>1100 1010</b>. Par groupes de 4 bits : 1100 = 12 = C et 1010 = 10 = A, donc <b>202 = 0xCA</b>.</div>
+<div class="tabs" data-tabs><button data-t="conv" class="on">Convertisseur pas à pas</button><button data-t="reg">Registre et complément à 2</button><button data-t="train">Entraînement</button></div>
+
+<section id="conv" class="card">
+  <div class="row"><label>Nombre : <input id="val" value="202" style="width:180px"></label>
+    <label>écrit en base <select id="base"><option value="10">10 (décimal)</option><option value="2">2 (binaire)</option><option value="16">16 (hexadécimal)</option></select></label><button id="go">Convertir</button></div>
+  <div class="grid g3" id="res"></div>
+  <h3>Détail du calcul</h3><div id="steps"></div>
+</section>
+
+<section id="reg" class="card hidden">
+  <div class="row"><label>Taille : <select id="nb"><option>8</option><option>16</option></select> bits</label><button class="ghost" id="clr">Tout à 0</button><button class="ghost" id="inv">Inverser</button><button class="ghost" id="shl">Décalage à gauche</button><button class="ghost" id="shr">Décalage à droite</button></div>
+  <p>Cliquez sur un bit pour le basculer. Le bit de gauche est le poids fort (MSB).</p>
+  <div id="bits"></div><div id="weights" class="lead" style="font-size:12px"></div>
+  <table id="regtab" style="max-width:520px"></table>
+  <p class="note">Complément à 2 : pour obtenir -x, on inverse tous les bits de x puis on ajoute 1. Sur 8 bits, les entiers signés vont de -128 à +127.</p>
+</section>
+
+<section id="train" class="card hidden">
+  <div class="row"><label>Type : <select id="tt"><option value="mix">Mélange</option><option value="d2b">Décimal vers binaire</option><option value="b2d">Binaire vers décimal</option><option value="d2h">Décimal vers hexadécimal</option><option value="h2b">Hexadécimal vers binaire</option></select></label><label>Max : <select id="tmax"><option value="255">0 à 255</option><option value="65535">0 à 65 535</option></select></label><button id="tstart">Nouvelle série de 10</button><span class="mono" id="tclock"></span></div>
+  <h3 id="tq">Cliquez sur « Nouvelle série ».</h3>
+  <div class="row"><input id="ta" style="width:260px" placeholder="votre réponse"><button id="tok">Valider</button><span id="tfb"></span></div>
+  <p><b>Score :</b> <span id="tscore">0 / 0</span></p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const grp = (s, n = 4) => s.replace(/^0+(?=.)/, "").padStart(Math.ceil(Math.max(1, s.replace(/^0+(?=.)/, "").length) / n) * n, "0").replace(new RegExp(`(.{${n}})(?=.)`, "g"), "$1 ");
+function parse() { const b = +$("base").value; let s = $("val").value.trim().replace(/\s|_/g, "").replace(/^0x/i, "").replace(/^0b/i, ""); const ok = { 2: /^[01]+$/, 10: /^\d+$/, 16: /^[0-9a-f]+$/i }[b].test(s); return ok ? { n: parseInt(s, b), b, s: s.toUpperCase() } : null; }
+function convert() {
+  const p = parse(); if (!p) { $("res").innerHTML = "<p class='ko'>Ce nombre n'est pas valide dans cette base.</p>"; $("steps").innerHTML = ""; return; }
+  const n = p.n, bin = n.toString(2), hex = n.toString(16).toUpperCase();
+  $("res").innerHTML = [["Décimal", fr(n, 0)], ["Binaire", grp(bin)], ["Hexadécimal", "0x" + hex]].map(([l, v]) => `<div class="card" style="margin:0"><div class="lead" style="margin:0">${l}</div><div class="kpi mono" style="font-size:22px">${v}</div></div>`).join("");
+  let h = "";
+  if (p.b === 10) { let x = n, rows = []; if (x === 0) rows.push([0, 0, 0]); while (x > 0) { rows.push([x, Math.floor(x / 2), x % 2]); x = Math.floor(x / 2); } h += "<p><b>Décimal vers binaire :</b> divisions successives par 2, on lit les restes de bas en haut.</p><table style='max-width:420px'><tr><th>Dividende</th><th>Quotient</th><th>Reste</th></tr>" + rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join("") + "</table>"; }
+  if (p.b === 2 || p.b === 10) { const bits = bin.split(""); h += `<p><b>Binaire vers décimal :</b> somme des puissances de 2 des bits à 1.</p><p class="mono">${bits.map((c, i) => c === "1" ? `2^${bits.length - 1 - i}` : null).filter(Boolean).join(" + ") || "0"} = ${bits.map((c, i) => c === "1" ? 2 ** (bits.length - 1 - i) : null).filter(Boolean).join(" + ") || 0} = <b>${n}</b></p>`; }
+  const g4 = grp(bin).split(" "); h += `<p><b>Binaire et hexadécimal :</b> chaque groupe de 4 bits donne un chiffre hexadécimal (0 à 9 puis A=10 à F=15).</p><p>${g4.map((q) => `<span class="seg">${q}</span> = ${parseInt(q, 2)} = <b>${parseInt(q, 2).toString(16).toUpperCase()}</b>`).join("&nbsp;&nbsp; ")}</p>`;
+  if (p.b === 16) h += `<p><b>Hexadécimal vers décimal :</b> <span class="mono">${p.s.split("").map((c, i) => `${parseInt(c, 16)}×16^${p.s.length - 1 - i}`).join(" + ")} = <b>${n}</b></span></p>`;
+  $("steps").innerHTML = h;
+}
+$("go").onclick = convert; $("val").onkeydown = (e) => { if (e.key === "Enter") convert(); }; convert();
+let reg = [];
+function drawReg() {
+  const N = reg.length; $("bits").innerHTML = reg.map((b, i) => `<span class="bit ${b ? "on" : ""}" data-i="${i}">${b}</span>${(N - 1 - i) % 4 === 0 && i < N - 1 ? "&nbsp;" : ""}`).join("");
+  $("weights").innerHTML = "Poids : " + reg.map((_, i) => 2 ** (N - 1 - i)).join(" ; ");
+  document.querySelectorAll(".bit").forEach((e) => e.onclick = () => { reg[+e.dataset.i] ^= 1; drawReg(); });
+  const u = parseInt(reg.join(""), 2), s = reg[0] ? u - 2 ** N : u;
+  $("regtab").innerHTML = `<tr><th>Binaire</th><td class="mono">${grp(reg.join(""))}</td></tr><tr><th>Hexadécimal</th><td class="mono">0x${u.toString(16).toUpperCase().padStart(N / 4, "0")}</td></tr><tr><th>Non signé</th><td>${u} (0 à ${2 ** N - 1})</td></tr><tr><th>Signé (complément à 2)</th><td>${s} (${-(2 ** (N - 1))} à ${2 ** (N - 1) - 1})</td></tr>`;
+}
+function setN() { reg = Array(+$("nb").value).fill(0); reg[reg.length - 1] = 1; reg[reg.length - 3] = 1; drawReg(); }
+$("nb").onchange = setN; $("clr").onclick = () => { reg = reg.map(() => 0); drawReg(); }; $("inv").onclick = () => { reg = reg.map((b) => b ^ 1); drawReg(); };
+$("shl").onclick = () => { reg = reg.slice(1).concat(0); drawReg(); }; $("shr").onclick = () => { reg = [0].concat(reg.slice(0, -1)); drawReg(); }; setN();
+let Q = null, qi = 0, good = 0, t0 = 0, tiv = null;
+function newQ() {
+  const max = +$("tmax").value, n = Math.floor(Math.random() * (max + 1)); let ty = $("tt").value; if (ty === "mix") ty = ["d2b", "b2d", "d2h", "h2b"][Math.floor(Math.random() * 4)];
+  const H = n.toString(16).toUpperCase(), B = n.toString(2);
+  Q = { d2b: [`Écrivez ${n} en binaire`, B, 2], b2d: [`Écrivez ${grp(B)} en décimal`, String(n), 10], d2h: [`Écrivez ${n} en hexadécimal`, H, 16], h2b: [`Écrivez 0x${H} en binaire`, B, 2] }[ty];
+  $("tq").textContent = `Question ${qi + 1} / 10 : ${Q[0]}`; $("ta").value = ""; $("ta").focus();
+}
+$("tstart").onclick = () => { qi = 0; good = 0; $("tscore").textContent = "0 / 0"; $("tfb").textContent = ""; t0 = Date.now(); clearInterval(tiv); tiv = setInterval(() => $("tclock").textContent = Math.floor((Date.now() - t0) / 1000) + " s", 300); newQ(); };
+function answer() {
+  if (!Q) return; const a = $("ta").value.trim().replace(/\s/g, "").replace(/^0x/i, "").toUpperCase().replace(/^0+(?=.)/, ""); const ok = a === Q[1];
+  if (ok) good++; qi++; $("tfb").innerHTML = ok ? "<span class='ok'>Juste</span>" : `<span class='ko'>Réponse : ${Q[2] === 2 ? grp(Q[1]) : Q[1]}</span>`; $("tscore").textContent = `${good} / ${qi}`;
+  if (qi >= 10) { clearInterval(tiv); $("tq").textContent = `Série terminée : ${good} / 10 en ${Math.floor((Date.now() - t0) / 1000)} s`; Q = null; } else newQ();
+}
+$("tok").onclick = answer; $("ta").onkeydown = (e) => { if (e.key === "Enter") answer(); };
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

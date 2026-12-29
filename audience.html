@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur de mesure d&#x27;audience | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Simulateur de mesure d&#x27;audience</span><a class="repo" href="https://github.com/invethic/lab-mesure-audience" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Simulateur de mesure d'audience -->
+<h1>Simulateur de mesure d'audience</h1>
+<p class="lead">Comprendre comment fonctionne la mesure d'audience d'un site web, avec ou sans cookies. Un mini site, un outil de mesure et un tableau de bord, le tout dans le navigateur. Les données sont simulées.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> En avril : 400 utilisateurs, 520 sessions, 1 300 pages vues. Pages par session = 1 300 / 520 = 2,5. Les visiteurs consultent 2 à 3 pages : le contenu intéresse. Si 60 % viennent de Facebook, il faut y publier régulièrement avec un lien vers le site.</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h3>1. Le site du club (cliquez pour naviguer)</h3>
+    <div class="row"><label>Outil de mesure : <select id="tool"><option value="umami">Umami (sans cookie)</option><option value="ga">Google Analytics (cookies)</option></select></label><label>Appareil : <select id="dev"><option>Ordinateur</option><option>Mobile</option></select></label><label>Source : <select id="src"><option>Direct</option><option>Recherche</option><option>Facebook</option><option>Lien externe</option></select></label></div>
+    <div style="border:1px solid #D6DBE2;border-radius:8px;overflow:hidden">
+      <div style="background:#EDEFF2;padding:6px 10px;font-size:13px" class="mono" id="url">https://club-aigles.vercel.app/</div>
+      <div style="background:#1F3A5F;color:#fff;padding:8px 12px;display:flex;gap:14px" id="nav"></div>
+      <div style="padding:14px;min-height:150px;position:relative" id="page"></div>
+      <div id="banner" class="hidden" style="background:#1E2430;color:#fff;padding:10px 12px;font-size:14px">Ce site utilise des cookies de mesure d'audience. <button id="acc" style="padding:3px 10px">Accepter</button> <button id="ref" class="ghost" style="padding:3px 10px">Refuser</button></div>
+    </div>
+    <div class="row"><button class="ghost" id="newv">Nouveau visiteur</button><span class="lead" style="font-size:14px" id="vinfo"></span></div>
+  </div>
+  <div class="card">
+    <h3>2. Ce que l'outil enregistre</h3>
+    <pre id="hits" style="max-height:330px;min-height:330px;font-size:12px"></pre>
+  </div>
+</div>
+
+<div class="card">
+  <h3>3. Générer du trafic simulé</h3>
+  <div class="row"><label>Nombre de visiteurs : <input id="nvis" type="number" value="400" style="width:90px"></label><label>Part acceptant les cookies : <input id="cons" type="number" value="55" style="width:70px"> %</label><button id="gen">Simuler un mois de trafic</button><button class="ghost" id="clear">Tout effacer</button></div>
+</div>
+
+<div class="card">
+  <h3>4. Tableau de bord</h3>
+  <div class="tabs"><button id="vu" class="on">Vue Umami</button><button id="vg">Vue Google Analytics</button></div>
+  <div id="kpi" class="grid g3"></div>
+  <div class="grid g2"><div id="tPages"></div><div id="tSrc"></div></div>
+  <div class="grid g2"><div id="tDev"></div><div id="tEv"></div></div>
+  <p class="note" id="gap"></p>
+</div>
+
+<div class="card"><h3>À vous de jouer</h3><ol>
+  <li>Naviguez sur le site en tant que 3 visiteurs différents, puis lisez le journal : quelles données sont envoyées ? Comparez Umami et Google Analytics.</li>
+  <li>Simulez un mois de trafic. Calculez les pages par session et le taux de conversion de l'événement « clic-inscription ».</li>
+  <li>Comparez les deux vues : pourquoi Google Analytics compte-t-il moins de visiteurs ? Quel lien avec le consentement et la CNIL ?</li>
+  <li>Quelle page fait fuir les visiteurs sur mobile ? Rédigez une recommandation mesurable.</li>
+</ol></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PAGES = { "/": ["Accueil", "Bienvenue au club de basket Les Aigles de Valmont. Prochain match samedi 14h au gymnase Pasteur."], "/equipes": ["Équipes", "U11, U13, U15, U18 et seniors. Entraînements le mercredi et le vendredi."], "/tarifs": ["Tarifs", "Licence jeunes : 120 €. Licence adultes : 160 €. Réduction famille : -20 %."], "/inscription": ["Inscription", ""] };
+let hits = [], view = "umami", visitor = null;
+function rid() { return Math.random().toString(36).slice(2, 8); }
+function newVisitor() { visitor = { id: rid(), session: rid(), consent: null, dev: $("dev").value, src: $("src").value }; $("vinfo").textContent = `Visiteur ${visitor.id} : ${visitor.dev}, source ${visitor.src}`; show("/"); }
+function track(type, path, name, v = visitor, tool = $("tool").value, silent) {
+  const h = { tool, t: Date.now(), type, path, name, dev: v.dev, src: v.src, session: v.session, consent: v.consent };
+  if (tool === "ga" && v.consent !== true) { if (!silent) log(`[Google Analytics] rien envoyé : consentement ${v.consent === false ? "refusé" : "pas encore donné"}`); return; }
+  h.uid = tool === "ga" ? "_ga=GA1.1." + v.id + " (cookie)" : "hash anonyme du jour (pas de cookie)";
+  hits.push(h); if (!silent) log(`[${tool === "ga" ? "Google Analytics" : "Umami"}] ${type === "event" ? "événement " + name : "page vue " + path} | ${v.dev} | ${v.src} | ${h.uid}`); dash();
+}
+function log(s) { $("hits").textContent = s + "\n" + $("hits").textContent; }
+function show(path) {
+  $("url").textContent = "https://club-aigles.vercel.app" + (path === "/" ? "/" : path);
+  $("nav").innerHTML = Object.entries(PAGES).map(([p, v]) => `<a href="#" data-p="${p}" style="color:#fff">${v[0]}</a>`).join("");
+  $("nav").querySelectorAll("a").forEach((a) => a.onclick = (e) => { e.preventDefault(); show(a.dataset.p); });
+  $("page").innerHTML = `<h3 style="margin-top:0">${PAGES[path][0]}</h3><p>${PAGES[path][1]}</p>` + (path === "/inscription" ? `<p>Remplissez le formulaire pour inscrire votre enfant.</p><button id="ins">S'inscrire</button>` : "");
+  if (path === "/inscription") $("ins").onclick = () => { track("event", path, "clic-inscription"); $("page").innerHTML += "<p class='ok'>Demande envoyée.</p>"; };
+  const ga = $("tool").value === "ga"; $("banner").classList.toggle("hidden", !(ga && visitor.consent === null));
+  track("pageview", path);
+}
+$("acc").onclick = () => { visitor.consent = true; $("banner").classList.add("hidden"); log("[Bandeau] cookies acceptés"); track("pageview", $("url").textContent.replace("https://club-aigles.vercel.app", "") || "/"); };
+$("ref").onclick = () => { visitor.consent = false; $("banner").classList.add("hidden"); log("[Bandeau] cookies refusés"); };
+$("newv").onclick = newVisitor; $("tool").onchange = newVisitor; $("dev").onchange = newVisitor; $("src").onchange = newVisitor;
+function pick(w) { let r = Math.random() * w.reduce((a, b) => a + b[1], 0); for (const [k, p] of w) { if ((r -= p) <= 0) return k; } return w[0][0]; }
+$("gen").onclick = () => {
+  const n = +$("nvis").value, cons = +$("cons").value / 100;
+  for (let i = 0; i < n; i++) {
+    const v = { id: rid(), session: rid(), dev: pick([["Mobile", 60], ["Ordinateur", 40]]), src: pick([["Facebook", 55], ["Recherche", 25], ["Direct", 15], ["Lien externe", 5]]) };
+    const sessions = Math.random() < 0.3 ? 2 : 1;
+    for (let s = 0; s < sessions; s++) {
+      v.session = rid(); let path = Math.random() < 0.8 ? "/" : "/tarifs";
+      for (let step = 0; step < 5; step++) {
+        for (const tool of ["umami", "ga"]) { v.consent = tool === "ga" ? Math.random() < cons : null; if (tool === "ga" && step > 0) v.consent = v._c; if (tool === "ga" && step === 0) v._c = v.consent; track("pageview", path, null, v, tool, true); }
+        if (path === "/inscription" && Math.random() < 0.35) for (const tool of ["umami", "ga"]) { v.consent = tool === "ga" ? v._c : null; track("event", path, "clic-inscription", v, tool, true); }
+        const leave = path === "/tarifs" && v.dev === "Mobile" ? 0.75 : 0.4; if (Math.random() < leave) break;
+        path = pick([["/equipes", 3], ["/tarifs", 3], ["/inscription", 2], ["/", 1]]);
+      }
+    }
+  }
+  log(`[Simulation] ${n} visiteurs générés`); dash();
+};
+$("clear").onclick = () => { hits = []; $("hits").textContent = ""; dash(); };
+$("vu").onclick = () => { view = "umami"; $("vu").classList.add("on"); $("vg").classList.remove("on"); dash(); };
+$("vg").onclick = () => { view = "ga"; $("vg").classList.add("on"); $("vu").classList.remove("on"); dash(); };
+function tbl(title, rows, head) { return `<h3>${title}</h3><table><tr>${head.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table>`; }
+function dash() {
+  const H = hits.filter((h) => h.tool === view), pv = H.filter((h) => h.type === "pageview"), ev = H.filter((h) => h.type === "event");
+  const ses = {}; pv.forEach((h) => { (ses[h.session] = ses[h.session] || []).push(h); });
+  const ns = Object.keys(ses).length, users = new Set(pv.map((h) => h.uid + h.session.slice(0, 0))).size;
+  const uniq = new Set(H.map((h) => h.uid)).size; const bounce = ns ? Object.values(ses).filter((s) => s.length === 1).length / ns : 0;
+  const k = [["Visiteurs", view === "ga" ? uniq : ns], ["Sessions", ns], ["Pages vues", pv.length], ["Pages par session", ns ? (pv.length / ns).toFixed(1).replace(".", ",") : "0"], ["Taux de rebond", Math.round(bounce * 100) + " %"], ["Clics « S'inscrire »", ev.length]];
+  $("kpi").innerHTML = k.map(([l, v]) => `<div class="card" style="margin:0"><div class="lead" style="margin:0;font-size:14px">${l}</div><div style="font-size:30px;font-weight:700">${v}</div></div>`).join("");
+  const cnt = (arr, f) => { const c = {}; arr.forEach((h) => c[f(h)] = (c[f(h)] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const pct = (v, t) => t ? Math.round((v / t) * 100) + " %" : "";
+  $("tPages").innerHTML = tbl("Pages", cnt(pv, (h) => h.path).map(([p, v]) => [p, v, pct(v, pv.length)]), ["Page", "Vues", "Part"]);
+  const first = Object.values(ses).map((s) => s[0]);
+  $("tSrc").innerHTML = tbl("Sources", cnt(first, (h) => h.src).map(([p, v]) => [p, v, pct(v, ns)]), ["Source", "Sessions", "Part"]);
+  $("tDev").innerHTML = tbl("Appareils", cnt(first, (h) => h.dev).map(([p, v]) => [p, v, pct(v, ns)]), ["Appareil", "Sessions", "Part"]);
+  const tarifMob = Object.values(ses).filter((s) => s[s.length - 1].path === "/tarifs" && s[0].dev === "Mobile").length;
+  $("tEv").innerHTML = tbl("Événements et sorties", [["clic-inscription", ev.length, "conversion " + pct(ev.length, ns)], ["sessions mobiles terminées sur /tarifs", tarifMob, ""]], ["Mesure", "Nombre", ""]);
+  const u = hits.filter((h) => h.tool === "umami" && h.type === "pageview").length, g = hits.filter((h) => h.tool === "ga" && h.type === "pageview").length;
+  $("gap").innerHTML = hits.length ? `Pages vues mesurées : Umami <b>${u}</b>, Google Analytics <b>${g}</b>. Google Analytics ne mesure que les visiteurs qui ont accepté les cookies.` : "Naviguez sur le site ou simulez du trafic pour remplir le tableau de bord.";
+}
+newVisitor(); dash();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA : classer avec les k plus proches voisins | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>IA : classer avec les k plus proches voisins</span><a class="repo" href="https://github.com/invethic/lab-ia-knn" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: IA : classer avec les k plus proches voisins -->
+<h1>Comment une IA classe : l'algorithme kNN</h1>
+<p class="lead">Comprendre comment une IA classe par ressemblance. Cliquez sur le graphique pour placer un nouveau client.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Client inconnu (3 achats ; 20 €). Voisins A (2 ; 18) fidèle, B (8 ; 60) pro, C (3 ; 25) fidèle. d(A) = √(1² + 2²) ≈ 2,2 ; d(B) = √(5² + 40²) ≈ 40,3 ; d(C) = √(0² + 5²) = 5. Avec k = 1, le plus proche est A : « fidèle ». Cliquez sur « Charger l'exemple corrigé » pour le visualiser.</div>
+<div class="grid g2">
+  <div class="card">
+    <canvas id="cv" width="560" height="420" style="width:100%;cursor:crosshair;border:1px solid #D6DBE2;border-radius:8px"></canvas>
+    <div class="row"><span class="pill" style="background:#CFE9EC">● fidèle</span><span class="pill" style="background:#F6D9DD">● occasionnel</span><span class="pill" style="background:#E6DFF2">● pro</span><span class="pill">✚ nouveau client</span></div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="row"><label for="k"><b>k =</b></label><input type="range" id="k" min="1" max="9" step="1" value="3"><b id="kv">3</b></div>
+      <div class="row"><label><input type="checkbox" id="norm"> Mettre les deux caractéristiques à la même échelle (normalisation)</label></div>
+      <div class="row"><button id="ex">Charger l'exemple corrigé</button><button class="ghost" id="dataset">Jeu de données complet</button></div>
+      <div class="row"><label>Achats par mois <input id="nx" type="number" step="0.5" value="6" style="width:80px"></label><label>Montant moyen (€) <input id="ny" type="number" value="45" style="width:80px"></label><button class="ghost" id="place">Placer</button></div>
+      <h3>Décision : <span id="dec">placez un point</span></h3>
+      <div id="votes"></div>
+    </div>
+    <div class="card"><h3>Les k plus proches voisins</h3><div id="tab"></div></div>
+  </div>
+</div>
+<div class="card">
+  <h3>À vous de jouer</h3>
+  <ol>
+    <li>Classez le client (6 ; 45) avec k = 1, 3 et 5. Notez les distances et le résultat à chaque fois.</li>
+    <li>Pourquoi choisit-on souvent un k impair ? Trouvez un point où k = 2 donne une égalité.</li>
+    <li>Cochez la normalisation : la décision change-t-elle pour le client (4 ; 40) ? Expliquez pourquoi le montant en euros « écrase » le nombre d'achats.</li>
+  </ol>
+</div>
+<script>
+const COL = { fidèle: "#028090", occasionnel: "#B23A48", pro: "#5B3E96" };
+const EX = [{ n: "A", x: 2, y: 18, c: "fidèle" }, { n: "B", x: 8, y: 60, c: "pro" }, { n: "C", x: 3, y: 25, c: "fidèle" }];
+const FULL = [[2, 18, "fidèle"], [3, 25, "fidèle"], [4, 22, "fidèle"], [5, 28, "fidèle"], [3.5, 16, "fidèle"], [4.5, 32, "fidèle"], [6, 26, "fidèle"], [1, 12, "occasionnel"], [0.5, 30, "occasionnel"], [1, 45, "occasionnel"], [1.5, 22, "occasionnel"], [0.5, 8, "occasionnel"], [2, 52, "occasionnel"], [8, 60, "pro"], [9, 72, "pro"], [7, 55, "pro"], [9.5, 48, "pro"], [8.5, 66, "pro"], [7.5, 40, "pro"], [6.5, 62, "pro"]].map((d, i) => ({ n: "P" + (i + 1), x: d[0], y: d[1], c: d[2] }));
+let data = FULL, pt = null;
+const cv = document.getElementById("cv"), g = cv.getContext("2d"), $ = (id) => document.getElementById(id);
+const X0 = 50, Y0 = 380, W = 490, H = 350, XM = 10, YM = 80;
+const sx = (x) => X0 + (x / XM) * W, sy = (y) => Y0 - (y / YM) * H;
+function dist(a, b) { if ($("norm").checked) return Math.hypot((a.x - b.x) / XM, (a.y - b.y) / YM); return Math.hypot(a.x - b.x, a.y - b.y); }
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height); g.font = "13px Calibri, Arial"; g.strokeStyle = "#D6DBE2"; g.fillStyle = "#5F6B7A";
+  for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(sx(i), Y0); g.lineTo(sx(i), Y0 - H); g.stroke(); g.fillText(i, sx(i) - 4, Y0 + 16); }
+  for (let j = 0; j <= 80; j += 10) { g.beginPath(); g.moveTo(X0, sy(j)); g.lineTo(X0 + W, sy(j)); g.stroke(); g.fillText(j, X0 - 26, sy(j) + 4); }
+  g.fillText("Achats par mois", X0 + W / 2 - 40, Y0 + 34); g.save(); g.translate(14, Y0 - H / 2 + 40); g.rotate(-Math.PI / 2); g.fillText("Montant moyen (€)", 0, 0); g.restore();
+  let nb = [];
+  if (pt) { const k = +$("k").value; nb = data.map((d) => ({ ...d, d: dist(pt, d) })).sort((a, b) => a.d - b.d).slice(0, k);
+    nb.forEach((n) => { g.strokeStyle = COL[n.c]; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(sx(pt.x), sy(pt.y)); g.lineTo(sx(n.x), sy(n.y)); g.stroke(); }); g.setLineDash([]); g.lineWidth = 1; }
+  data.forEach((d) => { g.fillStyle = COL[d.c]; g.beginPath(); g.arc(sx(d.x), sy(d.y), 7, 0, 7); g.fill(); g.fillStyle = "#1E2430"; g.fillText(d.n, sx(d.x) + 9, sy(d.y) - 7); });
+  if (pt) { g.strokeStyle = "#1E2430"; g.lineWidth = 3; const X = sx(pt.x), Y = sy(pt.y); g.beginPath(); g.moveTo(X - 9, Y); g.lineTo(X + 9, Y); g.moveTo(X, Y - 9); g.lineTo(X, Y + 9); g.stroke(); g.lineWidth = 1;
+    const v = {}; nb.forEach((n) => v[n.c] = (v[n.c] || 0) + 1); const best = Object.entries(v).sort((a, b) => b[1] - a[1]); const tie = best.length > 1 && best[0][1] === best[1][1];
+    $("dec").innerHTML = tie ? "<span class='ko'>Égalité : impossible de décider</span>" : `<span style="color:${COL[best[0][0]]}">${best[0][0]}</span>`;
+    $("votes").innerHTML = "Votes : " + best.map((b) => `${b[0]} ${b[1]}`).join(", ") + ` (nouveau client : ${pt.x} achats ; ${pt.y} €)`;
+    $("tab").innerHTML = "<table><tr><th>Voisin</th><th>Coordonnées</th><th>Classe</th><th>Distance</th></tr>" + nb.map((n) => `<tr><td>${n.n}</td><td>(${n.x} ; ${n.y})</td><td style="color:${COL[n.c]}">${n.c}</td><td>${n.d.toFixed(2).replace(".", ",")}</td></tr>`).join("") + "</table>";
+  }
+}
+cv.onclick = (e) => { const r = cv.getBoundingClientRect(); const x = ((e.clientX - r.left) * (cv.width / r.width) - X0) / W * XM; const y = (Y0 - (e.clientY - r.top) * (cv.height / r.height)) / H * YM; pt = { x: Math.round(x * 2) / 2, y: Math.round(y) }; $("nx").value = pt.x; $("ny").value = pt.y; draw(); };
+$("k").oninput = () => { $("kv").textContent = $("k").value; draw(); };
+$("norm").onchange = draw;
+$("place").onclick = () => { pt = { x: +$("nx").value, y: +$("ny").value }; draw(); };
+$("ex").onclick = () => { data = EX; $("k").value = 1; $("kv").textContent = 1; $("norm").checked = false; pt = { x: 3, y: 20 }; $("nx").value = 3; $("ny").value = 20; draw(); };
+$("dataset").onclick = () => { data = FULL; pt = null; $("dec").textContent = "placez un point"; $("votes").innerHTML = ""; $("tab").innerHTML = ""; draw(); };
+draw();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

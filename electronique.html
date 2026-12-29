@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bases de l&#x27;électronique | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Bases de l&#x27;électronique</span><a class="repo" href="https://github.com/invethic/lab-electronique-base" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Bases de l'électronique -->
+<h1>Bases de l'électronique</h1>
+<p class="lead">Loi d'Ohm et puissance, code couleur des résistances, résistance de protection d'une LED, pont diviseur de tension.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Allumer une LED rouge (Vf = 2 V, If = 15 mA) sur 5 V. R = (5 - 2) / 0,015 = 200 Ω, valeur normalisée E12 supérieure : <b>220 Ω</b> (rouge, rouge, marron). Courant réel : 3 / 220 ≈ 13,6 mA. Puissance dans la résistance : 3 × 0,0136 ≈ <b>41 mW</b>, une résistance 1/4 W (250 mW) convient largement.</div>
+<div class="tabs" data-tabs><button data-t="ohm" class="on">Loi d'Ohm</button><button data-t="cc">Code couleur</button><button data-t="led">Résistance de LED</button><button data-t="div">Pont diviseur</button></div>
+
+<section id="ohm" class="card">
+  <p>Renseignez deux grandeurs, laissez la troisième vide.</p>
+  <div class="row"><label>U (V) <input id="u" type="number" value="12" style="width:100px"></label><label>R (Ω) <input id="r" type="number" value="" style="width:100px"></label><label>I (mA) <input id="i" type="number" value="25" style="width:100px"></label><button id="ogo">Calculer</button></div>
+  <div id="ores"></div>
+  <p class="formula">U = R × I &nbsp;&nbsp;&nbsp; P = U × I = R × I² = U² / R</p>
+</section>
+
+<section id="cc" class="card hidden">
+  <div class="grid g2">
+    <div><h3>Lire une résistance (4 anneaux)</h3><div class="row" id="bands"></div><svg id="res" viewBox="0 0 420 90" style="width:100%;max-width:460px"></svg><p class="formula" id="ccval"></p></div>
+    <div><h3>Trouver les couleurs d'une valeur</h3><div class="row"><label>Valeur (Ω) <input id="cv" type="number" value="4700" style="width:120px"></label><button id="cgo">Couleurs</button></div><p id="cres"></p>
+      <h3>Entraînement</h3><div class="row"><button class="ghost" id="tq">Nouvelle résistance</button><input id="ta" placeholder="valeur en Ω" style="width:130px"><button id="tok">Valider</button><span id="tr"></span></div><svg id="tres" viewBox="0 0 420 90" style="width:100%;max-width:460px"></svg></div>
+  </div>
+</section>
+
+<section id="led" class="card hidden">
+  <div class="row"><label>Alimentation (V) <input id="lv" type="number" value="5" step="0.1" style="width:80px"></label><label>Couleur <select id="lc"><option value="2">Rouge (Vf ≈ 2 V)</option><option value="2.1">Jaune (2,1 V)</option><option value="2.2">Verte (2,2 V)</option><option value="3.2">Bleue (3,2 V)</option><option value="3.2">Blanche (3,2 V)</option></select></label><label>Courant (mA) <input id="li" type="number" value="15" style="width:80px"></label><label>Nombre de LED en série <input id="ln" type="number" value="1" min="1" style="width:60px"></label></div>
+  <div id="lres"></div>
+</section>
+
+<section id="div" class="card hidden">
+  <div class="row"><label>Vin (V) <input id="dv" type="number" value="12" style="width:80px"></label><label>R1 (kΩ) <input id="d1" type="number" value="10" style="width:80px"></label><label>R2 (kΩ) <input id="d2" type="number" value="4.7" style="width:80px"></label><label>Charge Rch (kΩ, vide = aucune) <input id="dl" type="number" value="" style="width:90px"></label></div>
+  <div id="dres"></div>
+  <p class="note">Application : adapter un capteur 0 à 12 V à l'entrée 0 à 3,3 V d'un microcontrôleur. Attention, une charge trop faible devant R2 fausse la tension.</p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+$("ogo").onclick = () => { let U = $("u").value === "" ? null : +$("u").value, R = $("r").value === "" ? null : +$("r").value, I = $("i").value === "" ? null : +$("i").value / 1000; let h;
+  if (U === null && R !== null && I !== null) { U = R * I; h = `U = R × I = ${fr(R)} × ${fr(I, 4)} = <b>${fr(U, 3)} V</b>`; }
+  else if (R === null && U !== null && I !== null) { R = U / I; h = `R = U / I = ${fr(U)} / ${fr(I, 4)} = <b>${eng(R, "Ω")}</b>`; }
+  else if (I === null && U !== null && R !== null) { I = U / R; h = `I = U / R = ${fr(U)} / ${fr(R)} = <b>${eng(I, "A")}</b>`; }
+  else { $("ores").innerHTML = "<p class='ko'>Laissez exactement une case vide.</p>"; return; }
+  $("ores").innerHTML = `<p class="formula">${h}</p><p>Puissance : P = U × I = <b>${eng(U * I, "W")}</b>. Choisissez une résistance de puissance nominale au moins 2 fois supérieure.</p>`; };
+$("ogo").onclick();
+const COL = [["noir", "#111"], ["marron", "#7B3F00"], ["rouge", "#D0021B"], ["orange", "#F28C28"], ["jaune", "#F5D90A"], ["vert", "#2E8B57"], ["bleu", "#1F5FBF"], ["violet", "#7B3FA0"], ["gris", "#8A8A8A"], ["blanc", "#F4F4F4"]];
+const MUL = COL.map((c, i) => [c[0], c[1], Math.pow(10, i)]).slice(0, 7).concat([["or", "#C9A227", 0.1], ["argent", "#BFC3C7", 0.01]]);
+const TOL = [["marron", "#7B3F00", "1 %"], ["rouge", "#D0021B", "2 %"], ["or", "#C9A227", "5 %"], ["argent", "#BFC3C7", "10 %"]];
+const sel = (id, arr, v) => `<select id="${id}">${arr.map((c, i) => `<option value="${i}" ${i === v ? "selected" : ""}>${c[0]}</option>`).join("")}</select>`;
+$("bands").innerHTML = "1er " + sel("b1", COL, 4) + " 2e " + sel("b2", COL, 7) + " multiplicateur " + sel("b3", MUL, 2) + " tolérance " + sel("b4", TOL, 2);
+function svgRes(id, cols) { $(id).innerHTML = `<line x1="0" y1="45" x2="420" y2="45" stroke="#8A8A8A" stroke-width="5"/><rect x="90" y="15" width="240" height="60" rx="26" fill="#E8D7B5" stroke="#B79E70"/>` + cols.map((c, i) => `<rect x="${125 + i * 40 + (i === 3 ? 30 : 0)}" y="15" width="16" height="60" fill="${c}"/>`).join(""); }
+function ccRead() { const a = +$("b1").value, b = +$("b2").value, m = MUL[+$("b3").value], t = TOL[+$("b4").value]; const v = (10 * a + b) * m[2]; svgRes("res", [COL[a][1], COL[b][1], m[1], t[1]]); $("ccval").innerHTML = `(${a}${b}) × ${fr(m[2], 2)} = <b>${eng(v, "Ω")}</b> ± ${t[2]}`; }
+["b1", "b2", "b3", "b4"].forEach((i) => $(i).onchange = ccRead); ccRead();
+function toBands(v) { if (v < 1) return null; let e = 0; while (v >= 100) { v /= 10; e++; } while (v < 10 && e > -2) { v *= 10; e--; } v = Math.round(v); const a = Math.floor(v / 10), b = v % 10; const mi = e >= 0 ? e : (e === -1 ? 7 : 8); return [a, b, mi]; }
+$("cgo").onclick = () => { const r = toBands(+$("cv").value); if (!r) { $("cres").textContent = "Valeur trop petite."; return; } $("cres").innerHTML = `<b>${COL[r[0]][0]}, ${COL[r[1]][0]}, ${MUL[r[2]][0]}</b> + tolérance (or pour 5 %)`; }; $("cgo").onclick();
+let tv = null; $("tq").onclick = () => { const a = 1 + Math.floor(Math.random() * 9), b = Math.floor(Math.random() * 10), m = Math.floor(Math.random() * 6); tv = (10 * a + b) * Math.pow(10, m); svgRes("tres", [COL[a][1], COL[b][1], MUL[m][1], TOL[2][1]]); $("tr").textContent = ""; $("ta").value = ""; };
+$("tok").onclick = () => { if (tv === null) return; const ok = Math.abs(+$("ta").value - tv) < 1e-6; $("tr").innerHTML = ok ? "<span class='ok'>Juste</span>" : `<span class='ko'>${eng(tv, "Ω")}</span>`; }; $("tq").onclick();
+function led() { const V = +$("lv").value, vf = +$("lc").value, I = +$("li").value / 1000, n = +$("ln").value, du = V - n * vf;
+  if (du <= 0) { $("lres").innerHTML = `<p class="ko">Tension insuffisante : ${n} LED demandent ${fr(n * vf, 1)} V.</p>`; return; }
+  const R = du / I, Rn = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2].flatMap((x) => [x, x * 10, x * 100, x * 1000, x * 10000]).sort((a, b) => a - b).find((x) => x >= R * 0.9999), Ir = du / Rn, P = du * Ir;
+  $("lres").innerHTML = `<p class="formula">R = (Vcc - n × Vf) / I = (${fr(V)} - ${n} × ${fr(vf)}) / ${fr(I * 1000)} mA = ${fr(R, 1)} Ω</p><table style="max-width:560px"><tr><th>Valeur E12 retenue</th><td><b>${eng(Rn, "Ω")}</b></td></tr><tr><th>Courant réel</th><td>${fr(Ir * 1000, 1)} mA</td></tr><tr><th>Puissance dans R</th><td>${fr(P * 1000, 1)} mW : ${P < 0.125 ? "1/4 W suffit" : P < 0.25 ? "1/2 W conseillée" : "résistance de puissance nécessaire"}</td></tr><tr><th>Rendement</th><td>${fr(100 * n * vf / V, 0)} % de l'énergie va dans les LED</td></tr></table>`; }
+["lv", "lc", "li", "ln"].forEach((i) => $(i).oninput = led); led();
+function div() { const V = +$("dv").value, R1 = +$("d1").value, R2 = +$("d2").value, Rl = $("dl").value === "" ? null : +$("dl").value; const R2e = Rl ? (R2 * Rl) / (R2 + Rl) : R2, Vo = V * R2e / (R1 + R2e), V0 = V * R2 / (R1 + R2);
+  $("dres").innerHTML = `<p class="formula">Vout = Vin × R2 / (R1 + R2) = ${fr(V)} × ${fr(R2)} / (${fr(R1)} + ${fr(R2)}) = <b>${fr(V0, 3)} V</b></p>` + (Rl ? `<p>Avec la charge : R2 // Rch = ${fr(R2e, 3)} kΩ, Vout = <b>${fr(Vo, 3)} V</b> (écart ${fr(100 * (V0 - Vo) / V0, 1)} %)</p>` : "") + `<p>Courant dans le pont : ${fr(V / (R1 + R2e), 3)} mA, puissance ${fr(V * V / (R1 + R2e), 2)} mW.</p>`; }
+["dv", "d1", "d2", "dl"].forEach((i) => $(i).oninput = div); div();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

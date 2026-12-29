@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversion analogique numérique CAN et CNA | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Conversion analogique numérique CAN et CNA</span><a class="repo" href="https://github.com/invethic/lab-can-cna" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Conversion analogique numérique CAN et CNA -->
+<h1>Conversion analogique numérique : CAN et CNA</h1>
+<p class="lead">Observez l'effet de la fréquence d'échantillonnage et du nombre de bits sur un signal, calculez le quantum et le code de sortie, choisissez un convertisseur.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Un CAN 10 bits a une tension de référence de 3,3 V. Quantum : q = Vref / 2<sup>N</sup> = 3,3 / 1024 ≈ <b>3,22 mV</b>. Pour Vin = 1,65 V : code = partie entière de (1,65 / 0,003223) = <b>512</b>, soit 10 0000 0000 en binaire et 0x200 en hexadécimal. L'erreur de quantification maximale vaut q = 3,22 mV (ou q/2 avec arrondi).</div>
+<div class="tabs" data-tabs><button data-t="sim" class="on">Simulateur CAN</button><button data-t="calc">Calcul du code</button><button data-t="cna">CNA</button><button data-t="choix">Choisir un convertisseur</button></div>
+
+<section id="sim" class="card">
+  <div class="grid g3">
+    <label>Signal <select id="sig"><option value="sin">Sinusoïde</option><option value="tri">Triangle</option><option value="voix">Son complexe (fondamental + harmoniques)</option><option value="vib">Vibration de machine (avec choc)</option></select></label>
+    <label>Fréquence du signal : <b id="fv"></b><input type="range" id="f" min="1" max="50" value="5" style="width:100%"></label>
+    <label>Fréquence d'échantillonnage fe : <b id="fev"></b><input type="range" id="fe" min="2" max="400" value="80" style="width:100%"></label>
+    <label>Résolution N : <b id="nv"></b><input type="range" id="n" min="1" max="12" value="3" style="width:100%"></label>
+    <label>Vref (V) <input id="vref" type="number" value="5" step="0.1" style="width:90px"></label>
+    <label><input type="checkbox" id="showq" checked> Afficher le signal numérisé (bloqueur)</label>
+  </div>
+  <canvas id="cv" class="plot" width="1100" height="360"></canvas>
+  <div class="grid g3" id="kpis"></div>
+  <p id="shannon"></p>
+</section>
+
+<section id="calc" class="card hidden">
+  <div class="row"><label>N bits <input id="cn" type="number" value="10" style="width:70px"></label><label>Vref (V) <input id="cvref" type="number" value="3.3" step="0.1" style="width:80px"></label><label>Vin (V) <input id="cvin" type="number" value="1.65" step="0.01" style="width:90px"></label><button id="cgo">Calculer</button></div>
+  <div id="cres"></div>
+</section>
+
+<section id="cna" class="card hidden">
+  <p>Un CNA transforme un code numérique en tension : Vout = code × q avec q = Vref / 2<sup>N</sup>.</p>
+  <div class="row"><label>N bits <input id="dn" type="number" value="4" min="1" max="12" style="width:70px"></label><label>Vref (V) <input id="dvref" type="number" value="5" style="width:80px"></label><label>Code (décimal) <input id="dcode" type="number" value="11" style="width:90px"></label><button id="dgo">Calculer</button></div>
+  <div id="dres"></div>
+  <canvas id="cv2" class="plot" width="1100" height="300"></canvas>
+</section>
+
+<section id="choix" class="card hidden">
+  <p>Pour chaque application, choisissez la fréquence d'échantillonnage et la résolution minimales raisonnables. Indice : fe ≥ 2 × fmax (Shannon) avec une marge, et N selon la précision voulue.</p>
+  <table id="ctab"></table><div class="row"><button id="cchk">Corriger</button><span id="cscore"></span></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function s(t, f) { const w = 2 * Math.PI * f * t; switch ($("sig").value) {
+  case "tri": return 2 / Math.PI * Math.asin(Math.sin(w));
+  case "voix": return 0.6 * Math.sin(w) + 0.25 * Math.sin(3 * w + 0.5) + 0.15 * Math.sin(5 * w + 1);
+  case "vib": { const sh = Math.exp(-Math.pow((t - 0.55) * 60, 2)); return 0.5 * Math.sin(w) + 0.2 * Math.sin(7 * w) + 0.8 * sh * Math.sin(40 * w); }
+  default: return Math.sin(w); } }
+function sim() {
+  const f = +$("f").value, fe = +$("fe").value, N = +$("n").value, V = +$("vref").value, q = V / 2 ** N, T = 1;
+  $("fv").textContent = f + " Hz"; $("fev").textContent = fe + " Hz"; $("nv").textContent = N + " bits (" + 2 ** N + " niveaux)";
+  const vin = (t) => V / 2 + 0.45 * V * s(t, f), code = (v) => Math.min(2 ** N - 1, Math.max(0, Math.floor(v / q)));
+  const cont = Array.from({ length: 1500 }, (_, i) => { const t = (i / 1499) * T; return [t, vin(t)]; });
+  const samp = [], held = [];
+  for (let k = 0; k * (1 / fe) <= T; k++) { const t = k / fe, v = code(vin(t)) * q; samp.push([t, vin(t)]); held.push([t, v]); }
+  held.push([T, held[held.length - 1][1]]);
+  const series = [{ pts: cont, color: "#9AA3AE", width: 2 }];
+  if ($("showq").checked) series.push({ pts: held, color: "#9B2335", width: 2, step: true });
+  series.push({ pts: samp, color: "#028090", dots: true, r: 3.5 });
+  plot($("cv"), { x: [0, T], y: [0, V], xlabel: "temps (s)", ylabel: "tension (V)", series, legend: [["#9AA3AE", "signal analogique"], ["#028090", "échantillons"], ["#9B2335", "signal numérisé"]] });
+  const fmax = { sin: f, tri: f * 5, voix: 5 * f, vib: 40 * f }[$("sig").value];
+  $("kpis").innerHTML = [["Quantum q = Vref / 2^N", eng(q, "V")], ["Période d'échantillonnage Te", eng(1 / fe, "s")], ["Débit pour ce signal", fr(fe * N, 0) + " bit/s"]].map(([l, v]) => `<div class="card" style="margin:0"><div class="lead" style="margin:0;font-size:14px">${l}</div><div class="kpi">${v}</div></div>`).join("");
+  $("shannon").innerHTML = fe >= 2 * fmax ? `<span class="ok">Shannon respecté :</span> fe = ${fe} Hz ≥ 2 × fmax = ${2 * fmax} Hz (fmax ≈ ${fmax} Hz, harmoniques comprises).` : `<span class="ko">Repliement de spectre :</span> fe = ${fe} Hz &lt; 2 × fmax = ${2 * fmax} Hz. Le signal reconstruit est faux : augmentez fe.`;
+}
+["sig", "f", "fe", "n", "vref", "showq"].forEach((i) => $(i).oninput = sim); sim();
+$("cgo").onclick = () => { const N = +$("cn").value, V = +$("cvref").value, vin = +$("cvin").value, q = V / 2 ** N, c = Math.min(2 ** N - 1, Math.max(0, Math.floor(vin / q)));
+  $("cres").innerHTML = `<table style="max-width:640px"><tr><th>Nombre de niveaux</th><td>2^${N} = ${fr(2 ** N, 0)}</td></tr><tr><th>Quantum q</th><td>${fr(V, 3)} / ${fr(2 ** N, 0)} = ${eng(q, "V")}</td></tr><tr><th>Code</th><td>partie entière de (${fr(vin, 3)} / ${fr(q, 6)}) = <b>${c}</b></td></tr><tr><th>Binaire</th><td class="mono">${c.toString(2).padStart(N, "0")}</td></tr><tr><th>Hexadécimal</th><td class="mono">0x${c.toString(16).toUpperCase()}</td></tr><tr><th>Tension correspondant au code</th><td>${eng(c * q, "V")} (erreur ${eng(vin - c * q, "V")})</td></tr></table>`; };
+$("cgo").onclick();
+$("dgo").onclick = () => { const N = +$("dn").value, V = +$("dvref").value, q = V / 2 ** N, c = Math.min(2 ** N - 1, Math.max(0, +$("dcode").value));
+  $("dres").innerHTML = `<p class="formula">Vout = ${c} × ${fr(V, 2)} / ${2 ** N} = <b>${eng(c * q, "V")}</b></p>`;
+  const pts = []; for (let k = 0; k < 2 ** N; k++) pts.push([k, k * q]); pts.push([2 ** N, (2 ** N - 1) * q]);
+  plot($("cv2"), { x: [0, 2 ** N], y: [0, V], xlabel: "code d'entrée", ylabel: "Vout (V)", series: [{ pts, step: true, color: "#028090" }, { pts: [[c, c * q]], dots: true, r: 6, color: "#9B2335" }] }); };
+$("dgo").onclick();
+const APP = [["Musique haute fidélité (20 Hz à 20 kHz)", "44,1 kHz", "16 bits"], ["Voix au téléphone (300 Hz à 3,4 kHz)", "8 kHz", "8 bits"], ["Température d'une serre (varie en minutes)", "1 Hz", "10 bits"], ["Vibration d'une broche de machine-outil (jusqu'à 4 kHz)", "10 kHz", "12 bits"], ["Glycémie d'un capteur médical (1 mesure par 5 min)", "1 Hz", "12 bits"]];
+const FE = ["1 Hz", "8 kHz", "10 kHz", "44,1 kHz", "1 MHz"], NB = ["8 bits", "10 bits", "12 bits", "16 bits", "24 bits"];
+$("ctab").innerHTML = "<tr><th>Application</th><th>fe</th><th>N</th><th></th></tr>" + APP.map((a, i) => `<tr><td>${a[0]}</td><td><select id="fe${i}"><option></option>${FE.map((x) => `<option>${x}</option>`).join("")}</select></td><td><select id="nb${i}"><option></option>${NB.map((x) => `<option>${x}</option>`).join("")}</select></td><td id="cr${i}"></td></tr>`).join("");
+$("cchk").onclick = () => { let n = 0; APP.forEach((a, i) => { const ok = $("fe" + i).value === a[1] && $("nb" + i).value === a[2]; if (ok) n++; $("cr" + i).innerHTML = ok ? "<span class='ok'>Juste</span>" : `<span class='ko'>${a[1]}, ${a[2]}</span>`; }); $("cscore").innerHTML = `<b>${n} / ${APP.length}</b>`; };
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

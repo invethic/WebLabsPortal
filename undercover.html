@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serious game Undercover Prison Break | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Serious game Undercover Prison Break</span><a class="repo" href="https://github.com/invethic/lab-undercover-prison-break" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<script>
+// Packs de contenu partagés par les serious games. Ajoutez vos propres packs sur le même modèle.
+// mots : [mot des gardiens, mot des complices, définition 1, définition 2]
+// defis : q = question, t = "qcm" | "num" | "txt", c = choix (qcm), a = réponse (indice du choix, nombre ou liste de mots acceptés), tol = tolérance (num), h = indice, e = explication
+const PACKS = {
+  cyber: { nom: "Cybersécurité", code: "SECURITE", mots: [
+    ["Hameçonnage", "Ingénierie sociale", "faux message pour voler des identifiants", "manipulation psychologique d'une personne pour obtenir un accès"],
+    ["Rançongiciel", "Cheval de Troie", "logiciel qui chiffre les fichiers contre rançon", "programme d'apparence utile qui cache une fonction malveillante"],
+    ["Pare-feu", "Antivirus", "filtre les flux réseau selon des règles", "détecte et supprime les logiciels malveillants sur un poste"],
+    ["Chiffrement", "Hachage", "transformation réversible avec une clé", "empreinte à sens unique, non réversible"],
+    ["Mot de passe", "Code PIN", "secret alphanumérique d'authentification", "code numérique court, souvent lié à un appareil"],
+    ["Double authentification", "Captcha", "second facteur pour prouver son identité", "test pour distinguer un humain d'un robot"],
+    ["Sauvegarde", "Synchronisation", "copie conservée pour restaurer", "copie miroir qui propage aussi les suppressions"],
+    ["Clé publique", "Clé privée", "partagée, sert à chiffrer ou vérifier", "secrète, sert à déchiffrer ou signer"],
+    ["Botnet", "Ver informatique", "réseau de machines piratées pilotées à distance", "programme qui se propage seul de machine en machine"],
+    ["VPN", "Proxy", "tunnel chiffré entre un poste et un réseau", "intermédiaire qui relaie les requêtes"],
+  ], defis: [
+    { q: "Quel est le principal risque d'un message « Votre compte sera suspendu, cliquez sous 24 h » ?", t: "qcm", c: ["Une panne de messagerie", "Le vol d'identifiants par hameçonnage", "Un virus dans la pièce jointe", "Une erreur de la banque"], a: 1, h: "Urgence + lien = ?", e: "Urgence et lien vers un faux site : hameçonnage." },
+    { q: "Chiffrez le mot CLE avec César, décalage 3.", t: "txt", a: ["FOH"], h: "C + 3 = F", e: "C donne F, L donne O, E donne H : FOH." },
+    { q: "Combien de copies de sauvegarde exige la règle 3-2-1 ?", t: "num", a: 3, tol: 0, h: "Le premier chiffre de la règle.", e: "3 copies, 2 supports différents, 1 copie hors site." },
+    { q: "Que signifie le D de DIC en sécurité ?", t: "qcm", c: ["Données", "Disponibilité", "Défense", "Détection"], a: 1, h: "Le service doit fonctionner quand on en a besoin.", e: "Disponibilité, Intégrité, Confidentialité." },
+    { q: "Quel ajout rend inutiles les tables d'empreintes précalculées ?", t: "txt", a: ["SEL", "LE SEL", "UN SEL", "SALAGE", "LE SALAGE"], h: "On l'ajoute au mot de passe avant de hacher.", e: "Le sel, une valeur aléatoire par compte." },
+    { q: "Face à un rançongiciel, quelle est la première action ?", t: "qcm", c: ["Payer vite", "Éteindre tous les postes", "Isoler le poste du réseau", "Supprimer les fichiers chiffrés"], a: 2, h: "Empêcher la propagation.", e: "Isoler (câble et Wi-Fi), sans éteindre, puis alerter." },
+    { q: "Quel port utilise HTTPS par défaut ?", t: "num", a: 443, tol: 0, h: "Entre 400 et 500.", e: "HTTPS : port 443 ; HTTP : port 80." },
+    { q: "Un mot de passe de 8 caractères minuscules offre combien de combinaisons environ ? (26 puissance 8, en milliards, arrondi)", t: "num", a: 209, tol: 2, h: "26^8 = 208 827 064 576", e: "Environ 209 milliards : cassé en quelques secondes par une carte graphique." },
+    { q: "Comment s'appelle une faille inconnue de l'éditeur et sans correctif ?", t: "txt", a: ["ZERO DAY", "ZERO-DAY", "0DAY", "0-DAY", "JOUR ZERO", "JOUR ZÉRO"], h: "Jour ...", e: "Une vulnérabilité zero-day." },
+    { q: "Quel organisme français accompagne les victimes de cybermalveillance ?", t: "qcm", c: ["La CNIL", "cybermalveillance.gouv.fr", "L'INSEE", "Le CNED"], a: 1, h: "Son nom contient « cybermalveillance ».", e: "Le dispositif national d'assistance cybermalveillance.gouv.fr." },
+  ] },
+  reseau: { nom: "Réseaux", code: "ROUTEURS", mots: [
+    ["Routeur", "Commutateur", "relie des réseaux différents (couche 3)", "relie les machines d'un même réseau (couche 2)"],
+    ["Adresse IP", "Adresse MAC", "adresse logique, peut changer", "adresse physique de la carte réseau"],
+    ["DNS", "DHCP", "traduit un nom en adresse IP", "attribue automatiquement les adresses IP"],
+    ["TCP", "UDP", "transport fiable avec accusés de réception", "transport rapide sans garantie"],
+    ["Wi-Fi", "Bluetooth", "réseau local sans fil", "liaison sans fil courte portée entre appareils"],
+    ["Fibre optique", "Câble Ethernet", "transmission par la lumière", "transmission électrique sur paires torsadées"],
+    ["HTTP", "HTTPS", "protocole web en clair", "protocole web chiffré par TLS"],
+    ["Masque de sous-réseau", "Passerelle", "sépare la partie réseau de la partie machine", "routeur de sortie vers les autres réseaux"],
+    ["Ping", "Traceroute", "teste si une machine répond", "montre les routeurs traversés"],
+    ["MQTT", "Modbus", "messagerie publication et abonnement pour l'IoT", "protocole industriel maître et esclaves"],
+  ], defis: [
+    { q: "Avec un masque /24, combien d'adresses de machines sont utilisables ?", t: "num", a: 254, tol: 0, h: "256 moins 2.", e: "256 adresses moins l'adresse réseau et la diffusion : 254." },
+    { q: "Quel service traduit www.exemple.fr en adresse IP ?", t: "txt", a: ["DNS"], h: "Trois lettres.", e: "Le DNS, annuaire d'Internet." },
+    { q: "192.168.1.20/24 et 192.168.2.20/24 sont-elles dans le même réseau ?", t: "qcm", c: ["Oui", "Non"], a: 1, h: "Comparez les 3 premiers nombres.", e: "192.168.1 et 192.168.2 diffèrent : réseaux différents." },
+    { q: "Quel code HTTP signifie « page introuvable » ?", t: "num", a: 404, tol: 0, h: "Le plus célèbre des codes d'erreur.", e: "404 Not Found." },
+    { q: "Quel équipement relie le réseau de la maison à Internet ?", t: "qcm", c: ["Commutateur", "Routeur", "Répéteur", "Concentrateur"], a: 1, h: "Il route entre deux réseaux.", e: "La box joue le rôle de routeur." },
+    { q: "Combien de bits compte une adresse IPv4 ?", t: "num", a: 32, tol: 0, h: "4 octets.", e: "4 octets de 8 bits : 32 bits." },
+    { q: "Quel protocole de transport privilégier pour la vidéo en direct ?", t: "qcm", c: ["TCP", "UDP"], a: 1, h: "On préfère la vitesse à la retransmission.", e: "UDP : une image perdue n'est pas renvoyée." },
+    { q: "Quel port standard utilise Modbus TCP ?", t: "num", a: 502, tol: 0, h: "Entre 500 et 510.", e: "Modbus TCP : port 502." },
+    { q: "Comment s'appelle la commande qui teste si une machine répond ?", t: "txt", a: ["PING"], h: "Comme une balle de tennis de table.", e: "ping envoie des requêtes ICMP echo." },
+    { q: "Dans MQTT, comment s'appelle le serveur central qui distribue les messages ?", t: "txt", a: ["BROKER", "COURTIER", "LE BROKER"], h: "Un intermédiaire.", e: "Le broker, par exemple Mosquitto ou HiveMQ." },
+  ] },
+  elec: { nom: "Électronique", code: "ELECTRON", mots: [
+    ["Résistance", "Potentiomètre", "composant à valeur fixe qui limite le courant", "résistance réglable à trois bornes"],
+    ["Condensateur", "Bobine", "stocke l'énergie sous forme de champ électrique", "stocke l'énergie sous forme de champ magnétique"],
+    ["Transistor", "Relais", "interrupteur ou amplificateur électronique", "interrupteur électromécanique commandé par une bobine"],
+    ["Diode", "LED", "laisse passer le courant dans un seul sens", "diode qui émet de la lumière"],
+    ["CAN", "CNA", "convertit une tension en nombre", "convertit un nombre en tension"],
+    ["Filtre passe-bas", "Filtre passe-haut", "laisse passer les basses fréquences", "laisse passer les hautes fréquences"],
+    ["Amplificateur opérationnel", "Comparateur", "amplifie une différence de tensions", "compare deux tensions et bascule"],
+    ["Microcontrôleur", "Microprocesseur", "processeur, mémoire et périphériques sur une puce", "unité de calcul seule, entourée de composants externes"],
+    ["Oscilloscope", "Multimètre", "visualise une tension en fonction du temps", "mesure une valeur : tension, courant, résistance"],
+    ["Fusible", "Disjoncteur", "protection qui fond une fois et se remplace", "protection réarmable"],
+  ], defis: [
+    { q: "Calculez R pour une LED (2 V, 20 mA) sur 5 V, en ohms.", t: "num", a: 150, tol: 1, h: "R = (5 - 2) / 0,02", e: "R = 3 / 0,02 = 150 Ω." },
+    { q: "Quel est le quantum d'un CAN 8 bits de référence 5 V, en millivolts ? (arrondi à l'unité)", t: "num", a: 20, tol: 1, h: "5 / 256", e: "5 / 256 ≈ 19,5 mV, soit environ 20 mV." },
+    { q: "Écrivez 0xFF en décimal.", t: "num", a: 255, tol: 0, h: "15 × 16 + 15", e: "0xFF = 255." },
+    { q: "Fréquence de coupure d'un RC avec R = 1 kΩ et C = 1 µF, en hertz (arrondi) ?", t: "num", a: 159, tol: 1, h: "1 / (2π × 1000 × 0,000001)", e: "fc ≈ 159 Hz." },
+    { q: "Gain d'un AOP inverseur avec R1 = 10 kΩ et R2 = 100 kΩ ?", t: "num", a: -10, tol: 0, h: "G = -R2 / R1", e: "G = -100 / 10 = -10." },
+    { q: "Couleurs d'une résistance de 4,7 kΩ (3 premiers anneaux) ?", t: "qcm", c: ["Jaune, violet, rouge", "Jaune, violet, orange", "Orange, violet, rouge", "Jaune, vert, rouge"], a: 0, h: "47 × 100", e: "4 jaune, 7 violet, × 100 rouge." },
+    { q: "Selon Shannon, quelle fréquence d'échantillonnage minimale pour un signal de 20 kHz, en kHz ?", t: "num", a: 40, tol: 0, h: "Le double.", e: "fe ≥ 2 × fmax = 40 kHz (44,1 kHz pour le CD)." },
+    { q: "Quel composant protège un transistor qui pilote un relais ?", t: "qcm", c: ["Un condensateur", "Une diode de roue libre", "Une LED", "Un fusible"], a: 1, h: "Elle se place en inverse sur la bobine.", e: "La diode de roue libre absorbe la surtension de la bobine." },
+    { q: "Écrivez 13 en binaire sur 4 bits.", t: "txt", a: ["1101"], h: "8 + 4 + 1", e: "13 = 8 + 4 + 1 = 1101." },
+    { q: "Une sortie de régulateur 5 V affiche 0 V, son entrée 12 V. Quel composant suspecter ?", t: "qcm", c: ["Le fusible d'entrée", "Le régulateur", "La LED", "Le connecteur d'entrée"], a: 1, h: "L'entrée est bonne, la sortie non.", e: "Entrée présente, sortie absente : le régulateur (ou un court-circuit en aval)." },
+  ] },
+  ia: { nom: "Intelligence artificielle", code: "NEURONES", mots: [
+    ["Apprentissage supervisé", "Apprentissage non supervisé", "apprend à partir d'exemples étiquetés", "trouve des groupes sans étiquettes"],
+    ["Neurone artificiel", "Perceptron", "unité de calcul : somme pondérée et activation", "le premier modèle de neurone, à seuil"],
+    ["Données d'entraînement", "Données de test", "servent à ajuster le modèle", "servent à évaluer le modèle sur du nouveau"],
+    ["Surapprentissage", "Sous-apprentissage", "le modèle apprend par cœur, généralise mal", "le modèle est trop simple pour les données"],
+    ["Classification", "Régression", "prédit une catégorie", "prédit une valeur numérique"],
+    ["kNN", "k-means", "classe selon les k voisins les plus proches", "regroupe les données en k groupes"],
+    ["Réseau de neurones", "Arbre de décision", "couches de neurones reliés par des poids", "suite de questions oui ou non"],
+    ["Prompt", "Requête", "consigne donnée à une IA générative", "demande envoyée à un moteur ou une base"],
+    ["Hallucination", "Biais", "réponse inventée présentée avec assurance", "erreur systématique venant des données"],
+    ["Chatbot", "Assistant vocal", "agent conversationnel écrit", "agent conversationnel à la voix"],
+  ], defis: [
+    { q: "Un modèle reconnaît 45 images sur 50. Quelle est sa précision en % ?", t: "num", a: 90, tol: 0, h: "45 / 50", e: "45 / 50 = 0,9 soit 90 %." },
+    { q: "Quelle porte logique un seul perceptron ne peut-il pas réaliser ?", t: "qcm", c: ["ET", "OU", "OU exclusif", "NON"], a: 2, h: "Ses points ne sont pas séparables par une droite.", e: "Le XOR nécessite une couche cachée." },
+    { q: "Avec k = 3 voisins : 2 « chat » et 1 « chien ». Quelle classe ?", t: "txt", a: ["CHAT"], h: "Vote majoritaire.", e: "La majorité l'emporte : chat." },
+    { q: "Comment s'appelle l'algorithme qui ajuste les poids en propageant l'erreur de la sortie vers l'entrée ?", t: "txt", a: ["RETROPROPAGATION", "RÉTROPROPAGATION", "BACKPROPAGATION", "RETRO PROPAGATION", "RÉTRO-PROPAGATION"], h: "Rétro...", e: "La rétropropagation du gradient." },
+    { q: "Un modèle a 99 % de précision en entraînement et 60 % en test. Quel problème ?", t: "qcm", c: ["Sous-apprentissage", "Surapprentissage", "Données parfaites", "Taux d'apprentissage nul"], a: 1, h: "Il apprend par cœur.", e: "Surapprentissage : il ne généralise pas." },
+    { q: "Quelle fonction d'activation renvoie max(0, x) ?", t: "txt", a: ["RELU"], h: "Quatre lettres.", e: "ReLU, Rectified Linear Unit." },
+    { q: "Combien de poids et biais a un neurone à 3 entrées ?", t: "num", a: 4, tol: 0, h: "Un poids par entrée, plus le biais.", e: "3 poids + 1 biais = 4 paramètres." },
+    { q: "Quel élément d'un prompt précise la forme attendue (liste, tableau, 100 mots) ?", t: "qcm", c: ["Le rôle", "Le contexte", "Le format", "La tâche"], a: 2, h: "La forme de la réponse.", e: "Le format." },
+    { q: "Une IA de recrutement entraînée sur des CV majoritairement masculins défavorise les femmes. Comment appelle-t-on ce défaut ?", t: "txt", a: ["BIAIS", "UN BIAIS", "BIAIS DE DONNEES", "BIAIS DES DONNÉES", "BIAIS DES DONNEES"], h: "Il vient des données.", e: "Un biais des données d'entraînement." },
+    { q: "Peut-on coller des données personnelles de clients dans une IA publique en ligne ?", t: "qcm", c: ["Oui, sans risque", "Non, c'est contraire au RGPD et à la confidentialité", "Oui si on paie l'abonnement", "Oui le week-end"], a: 1, h: "Pensez au RGPD.", e: "Non : risque de fuite et non-respect du RGPD." },
+  ] },
+  web: { nom: "Web et données", code: "NAVIGUER", mots: [
+    ["HTML", "CSS", "décrit la structure du contenu", "décrit l'apparence"],
+    ["Site web", "Application mobile", "consulté dans un navigateur", "installée sur le téléphone"],
+    ["Cookie", "Cache", "petit fichier déposé par un site, souvent pour suivre", "copie locale pour charger plus vite"],
+    ["Base de données", "Tableur", "données structurées interrogées par requêtes", "grille de cellules et de formules"],
+    ["Nom de domaine", "Hébergement", "adresse lisible d'un site", "serveur qui stocke et sert le site"],
+    ["Navigateur", "Moteur de recherche", "logiciel qui affiche les pages", "service qui trouve des pages"],
+    ["RGPD", "CNIL", "règlement européen sur les données personnelles", "autorité française de contrôle"],
+    ["Google Analytics", "Umami", "mesure d'audience avec cookies", "mesure d'audience sans cookie"],
+    ["Requête SQL", "Formulaire", "interroge une base de données", "recueille des informations d'un visiteur"],
+    ["Mentions légales", "Politique de confidentialité", "identifie l'éditeur et l'hébergeur", "explique l'usage des données personnelles"],
+  ], defis: [
+    { q: "Quelle balise HTML crée le titre principal d'une page ?", t: "txt", a: ["H1", "<H1>"], h: "h suivi d'un chiffre.", e: "<h1>." },
+    { q: "Quel attribut d'une image la rend accessible aux personnes aveugles ?", t: "txt", a: ["ALT"], h: "Texte alternatif.", e: "L'attribut alt." },
+    { q: "1 300 pages vues pour 520 sessions : combien de pages par session ?", t: "num", a: 2.5, tol: 0.05, h: "1300 / 520", e: "2,5 pages par session." },
+    { q: "Quelle requête SQL affiche tout le contenu de la table clients ?", t: "qcm", c: ["GET clients", "SELECT * FROM clients", "SHOW clients ALL", "READ clients"], a: 1, h: "SELECT ...", e: "SELECT * FROM clients;" },
+    { q: "Un site utilise des cookies publicitaires : faut-il un consentement préalable ?", t: "qcm", c: ["Oui", "Non"], a: 0, h: "Règle de la CNIL.", e: "Oui, consentement préalable obligatoire." },
+    { q: "Quelle propriété CSS change la couleur du texte ?", t: "txt", a: ["COLOR"], h: "En anglais.", e: "color." },
+    { q: "12 inscriptions pour 150 visiteurs : taux de conversion en % ?", t: "num", a: 8, tol: 0, h: "12 / 150", e: "8 %." },
+    { q: "Quel droit permet à un client de demander la suppression de ses données ?", t: "qcm", c: ["Droit d'accès", "Droit à l'effacement", "Droit de rectification", "Droit de vote"], a: 1, h: "Effacer.", e: "Le droit à l'effacement (droit à l'oubli)." },
+    { q: "Quelle extension de nom de domaine est celle de la France ?", t: "txt", a: [".FR", "FR"], h: "Deux lettres.", e: ".fr" },
+    { q: "Quel outil intégré à Chrome audite la performance et l'accessibilité d'une page ?", t: "txt", a: ["LIGHTHOUSE"], h: "Un phare, en anglais.", e: "Lighthouse." },
+  ] },
+};
+PACKS.mixte = { nom: "Mélange de toutes les disciplines", code: "AVENTURE", mots: [].concat(...["cyber", "reseau", "elec", "ia", "web"].map((k) => PACKS[k].mots)), defis: [].concat(...["cyber", "reseau", "elec", "ia", "web"].map((k) => PACKS[k].defis)) };
+
+</script>
+<main>
+<!-- title: Serious game Undercover Prison Break -->
+
+<h1>Undercover : Prison Break</h1>
+<p class="lead">Un jeu d'enquête et de vocabulaire pour 4 à 12 joueurs, sur un seul écran que l'on se passe. Chaque discipline a son pack de mots.</p>
+
+<section id="setup">
+  <div class="card">
+    <h2 style="margin-top:0">L'histoire</h2>
+    <p>Prison de haute sécurité « Le Bastion », 3 h du matin. Le système informatique vient d'être piraté et les portes des cellules se déverrouillent une à une. Parmi les <b>gardiens</b>, des <b>complices infiltrés</b> et peut-être un <b>hacker</b> préparent l'évasion. Les gardiens doivent les démasquer avant que trop de portes ne s'ouvrent.</p>
+    <div class="grid g3">
+      <div><b>Gardiens</b><br>Ils reçoivent tous le même mot, par exemple « Pare-feu ».</div>
+      <div><b>Complices infiltrés</b><br>Ils reçoivent un mot proche, par exemple « Antivirus », et ne savent pas qu'ils sont complices.</div>
+      <div><b>Hacker</b><br>Il ne reçoit aucun mot. Il écoute, bluffe, et s'il est démasqué il peut encore gagner en devinant le mot des gardiens.</div>
+    </div>
+  </div>
+  <div class="card corrige"><b>Exemple de tour commenté.</b> Mot des gardiens : « Chiffrement ». Mot des complices : « Hachage ». Alice (gardienne) dit « clé », Bruno (complice) dit « empreinte », Chloé (hackeuse, sans mot) dit « sécurité ». « Empreinte » ne colle pas avec une clé : les gardiens soupçonnent Bruno. Chloé est restée vague : bonne stratégie de hacker, mais elle sera démasquée au tour suivant si elle ne trouve pas mieux. Leçon : un bon indice est précis pour ses alliés, sans trahir le mot.</div>
+  <div class="card">
+    <h2 style="margin-top:0">Préparer la partie</h2>
+    <div class="grid g3">
+      <label>Pack de mots <select id="pack"></select></label>
+      <label>Complices infiltrés <select id="nu"><option>1</option><option>2</option><option>3</option></select></label>
+      <label><input type="checkbox" id="mw" checked> Avec un hacker (sans mot)</label>
+      <label><input type="checkbox" id="defi" checked> Défi caméra après chaque vote</label>
+      <label>Temps par indice <select id="tpi"><option value="0">illimité</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option></select></label>
+    </div>
+    <h3>Joueurs (un par ligne, 4 à 12)</h3>
+    <textarea id="names" style="width:100%;min-height:120px">Alice
+Bruno
+Chloé
+Dylan
+Emma
+Farid</textarea>
+    <div class="row"><button id="start">Distribuer les rôles</button><span id="err" class="ko"></span></div>
+  </div>
+</section>
+
+<section id="deal" class="hidden card" style="text-align:center">
+  <h2 id="dealWho"></h2>
+  <p>Passez l'écran à ce joueur. Les autres ne regardent pas.</p>
+  <div id="secret" class="hidden" style="font-size:34px;font-weight:700;margin:24px 0"></div>
+  <div class="row" style="justify-content:center"><button id="reveal">Voir mon mot</button><button id="hide" class="hidden">J'ai mémorisé, cacher et passer</button></div>
+</section>
+
+<section id="play" class="hidden">
+  <div class="card">
+    <div class="row"><b>Tour <span id="round"></span></b><span class="pill" id="doors"></span><span class="pill" id="left"></span></div>
+    <div id="doorbar" class="row"></div>
+    <h3>1. Indices : chaque joueur dit un seul mot, dans cet ordre</h3>
+    <div class="row" id="order"></div>
+    <div class="row"><button class="ghost" id="tstart">Lancer le chrono du joueur suivant</button><span class="mono" id="tclock" style="font-size:22px"></span></div>
+    <h3>2. Débat puis vote : qui éliminer ?</h3>
+    <div class="row" id="vote"></div>
+    <p id="vres"></p>
+    <div id="white" class="hidden note"><b>Le hacker est démasqué !</b> Il a une dernière chance : quel est le mot des gardiens ? <input id="wguess"> <button id="wok">Valider</button></div>
+    <div id="defiBox" class="hidden card"></div>
+    <div class="row"><button id="next" class="hidden">Tour suivant</button></div>
+  </div>
+</section>
+
+<section id="end" class="hidden card">
+  <h2 id="endTitle" style="margin-top:0"></h2><p id="endText"></p>
+  <h3>Débriefing : les deux mots</h3><div id="debrief"></div>
+  <h3>Rôles</h3><table id="roles"></table>
+  <div class="row"><button id="again">Nouvelle partie avec les mêmes joueurs</button><button class="ghost" id="back">Changer les réglages</button></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id) => ["setup", "deal", "play", "end"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+$("pack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.nom}</option>`).join("");
+let G = null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newGame() {
+  const names = $("names").value.split("\n").map((s) => s.trim()).filter(Boolean), nu = +$("nu").value, mw = $("mw").checked;
+  if (names.length < 4 || names.length > 12) { $("err").textContent = "Il faut entre 4 et 12 joueurs."; return; }
+  if (nu + (mw ? 1 : 0) >= names.length / 2) { $("err").textContent = "Trop d'infiltrés pour ce nombre de joueurs."; return; }
+  $("err").textContent = "";
+  const P = PACKS[$("pack").value], pair = P.mots[Math.floor(Math.random() * P.mots.length)], flip = Math.random() < 0.5;
+  const civ = flip ? [pair[1], pair[3]] : [pair[0], pair[2]], und = flip ? [pair[0], pair[2]] : [pair[1], pair[3]];
+  const roles = shuffle(names.map((n, i) => i < nu ? "U" : (mw && i === nu ? "W" : "C")));
+  G = { P, civ, und, players: names.map((n, i) => ({ n, r: roles[i], alive: true })), deal: 0, round: 1, opened: 0, maxDoors: Math.max(2, names.length - 3), defis: shuffle(P.defis.slice()) };
+  show("deal"); dealNext();
+}
+function dealNext() { const p = G.players[G.deal]; $("dealWho").textContent = p.n; $("secret").classList.add("hidden"); $("reveal").classList.remove("hidden"); $("hide").classList.add("hidden"); }
+$("reveal").onclick = () => { const p = G.players[G.deal]; $("secret").innerHTML = p.r === "W" ? "<span style='color:#9B2335'>Vous êtes le HACKER</span><div style='font-size:18px;font-weight:400'>Vous n'avez pas de mot. Écoutez les autres et bluffez.</div>" : `Votre mot : <span style="color:#028090">${p.r === "U" ? G.und[0] : G.civ[0]}</span>`; $("secret").classList.remove("hidden"); $("reveal").classList.add("hidden"); $("hide").classList.remove("hidden"); };
+$("hide").onclick = () => { G.deal++; if (G.deal < G.players.length) dealNext(); else { show("play"); startRound(); } };
+function alive() { return G.players.filter((p) => p.alive); }
+function startRound() {
+  const a = alive(); let ord = shuffle(a.slice()); if (ord[0].r === "W" && ord.length > 1) ord.push(ord.shift());
+  G.order = ord; G.ti = 0; $("round").textContent = G.round;
+  $("order").innerHTML = ord.map((p, i) => `<span class="pill" id="o${i}">${i + 1}. ${p.n}</span>`).join("");
+  $("vote").innerHTML = a.map((p) => `<button class="ghost" data-v="${G.players.indexOf(p)}">${p.n}</button>`).join("");
+  document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => eliminate(+b.dataset.v));
+  $("vres").textContent = ""; $("next").classList.add("hidden"); $("white").classList.add("hidden"); $("defiBox").classList.add("hidden"); $("tclock").textContent = "";
+  const inf = a.filter((p) => p.r !== "C").length; $("doors").textContent = `Portes ouvertes : ${G.opened} / ${G.maxDoors}`; $("left").textContent = `${a.length} joueurs en jeu`;
+  $("doorbar").innerHTML = Array.from({ length: G.maxDoors }, (_, i) => `<span style="display:inline-block;width:34px;height:44px;border-radius:4px;border:2px solid #1E2430;background:${i < G.opened ? "#F9D7DB" : "repeating-linear-gradient(90deg,#9AA3AE 0 4px,#fff 4px 9px)"}"></span>`).join("");
+}
+let tiv = null;
+$("tstart").onclick = () => { const t = +$("tpi").value; if (G.ti >= G.order.length) return; document.querySelectorAll("#order .pill").forEach((e, i) => e.style.background = i === G.ti ? "#CFE9EC" : ""); const who = G.order[G.ti].n; G.ti++; clearInterval(tiv); if (!t) { $("tclock").textContent = "À " + who; return; } let left = t; $("tclock").textContent = `${who} : ${left} s`; tiv = setInterval(() => { left--; $("tclock").textContent = left > 0 ? `${who} : ${left} s` : `${who} : temps écoulé`; if (left <= 0) clearInterval(tiv); }, 1000); };
+function eliminate(i) {
+  clearInterval(tiv); const p = G.players[i]; p.alive = false; document.querySelectorAll("[data-v]").forEach((b) => b.disabled = true);
+  const lbl = { C: "un gardien", U: "un complice infiltré", W: "le hacker" }[p.r];
+  $("vres").innerHTML = `<b>${p.n}</b> était <b>${lbl}</b>.` + (p.r === "C" ? " Une porte de cellule s'ouvre..." : " Bien joué, les gardiens se rapprochent du but.");
+  if (p.r === "C") G.opened++;
+  if (p.r === "W") { $("white").classList.remove("hidden"); return; }
+  afterVote();
+}
+$("wok").onclick = () => { const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); if (norm($("wguess").value) === norm(G.civ[0])) return finish("H", "Le hacker a deviné le mot des gardiens : il ouvre toutes les portes depuis le serveur. Évasion réussie !"); $("white").innerHTML = "<span class='ko'>Mauvaise réponse : le hacker est neutralisé.</span>"; afterVote(); };
+function afterVote() {
+  const a = alive(), civ = a.filter((p) => p.r === "C").length, inf = a.filter((p) => p.r !== "C").length;
+  if (inf === 0) return finish("G", "Tous les infiltrés sont démasqués : les gardiens reprennent le contrôle du Bastion.");
+  if (civ <= inf || G.opened >= G.maxDoors) return finish("U", G.opened >= G.maxDoors ? "Trop de portes se sont ouvertes : les détenus s'évadent avec l'aide des infiltrés." : "Les infiltrés sont aussi nombreux que les gardiens : ils prennent le poste de garde.");
+  if ($("defi").checked && G.defis.length) { const d = G.defis.pop(); G.cur = d; const inp = d.t === "qcm" ? d.c.map((c, k) => `<button class="ghost" data-a="${k}">${c}</button>`).join(" ") : `<input id="da" style="width:200px"> <button id="dok">Valider</button>`;
+    $("defiBox").innerHTML = `<h3 style="margin-top:0">Défi caméra de surveillance</h3><p>Les joueurs en jeu répondent ensemble. Bonne réponse : la caméra révèle combien d'infiltrés restent.</p><p><b>${d.q}</b></p><div class="row">${inp}</div><p id="dres"></p>`; $("defiBox").classList.remove("hidden");
+    document.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => defiAns(+b.dataset.a === d.a)); if ($("dok")) $("dok").onclick = () => { const v = $("da").value.trim(); defiAns(d.t === "num" ? Math.abs(parseFloat(v.replace(",", ".")) - d.a) <= (d.tol || 0) : d.a.includes(v.toUpperCase())); }; }
+  else $("next").classList.remove("hidden");
+}
+function defiAns(ok) { const inf = alive().filter((p) => p.r !== "C").length; $("dres").innerHTML = (ok ? `<span class="ok">Bonne réponse.</span> La caméra indique : <b>${inf} infiltré(s)</b> encore parmi vous. ` : "<span class='ko'>Mauvaise réponse, la caméra reste éteinte.</span> ") + G.cur.e; document.querySelectorAll("#defiBox button").forEach((b) => b.disabled = true); $("next").classList.remove("hidden"); }
+$("next").onclick = () => { G.round++; startRound(); };
+function finish(w, txt) { show("end"); $("endTitle").textContent = w === "G" ? "Victoire des gardiens" : "Victoire des infiltrés"; $("endText").textContent = txt;
+  $("debrief").innerHTML = `<table><tr><th>Mot des gardiens</th><td><b>${G.civ[0]}</b> : ${G.civ[1]}</td></tr><tr><th>Mot des complices</th><td><b>${G.und[0]}</b> : ${G.und[1]}</td></tr></table><p class="note">À discuter : quels indices ont trahi les complices ? En quoi les deux notions se ressemblent et en quoi diffèrent-elles ?</p>`;
+  $("roles").innerHTML = "<tr><th>Joueur</th><th>Rôle</th><th>Mot</th></tr>" + G.players.map((p) => `<tr><td>${p.n}</td><td>${{ C: "Gardien", U: "Complice infiltré", W: "Hacker" }[p.r]}</td><td>${p.r === "W" ? "aucun" : p.r === "U" ? G.und[0] : G.civ[0]}</td></tr>`).join(""); }
+$("start").onclick = newGame; $("again").onclick = newGame; $("back").onclick = () => show("setup");
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

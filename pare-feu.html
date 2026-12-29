@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pare-feu et segmentation réseau | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Pare-feu et segmentation réseau</span><a class="repo" href="https://github.com/invethic/lab-pare-feu" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Pare-feu et segmentation réseau -->
+<h1>Pare-feu et segmentation réseau</h1>
+<p class="lead">Une PME relie ses bureaux, son atelier de production (automates) et un serveur web. Écrivez les règles du pare-feu, puis testez-les avec du trafic légitime et des attaques.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Besoin : seul le poste de supervision 192.168.10.50 doit interroger les automates de l'atelier en Modbus TCP (port 502). Règles dans l'ordre : <b>1. Autoriser</b> TCP de 192.168.10.50/32 vers 10.0.20.0/24 port 502. <b>2. Bloquer</b> tout de 192.168.10.0/24 vers 10.0.20.0/24. Politique par défaut : <b>bloquer</b>. Le pare-feu lit les règles de haut en bas et applique la première qui correspond : l'ordre est essentiel. Cliquez sur « Charger l'exemple corrigé » puis « Tester le trafic ».</div>
+<div class="grid g2">
+  <div class="card"><h3>Le réseau</h3><svg viewBox="0 0 560 300" style="width:100%" id="net"></svg></div>
+  <div class="card"><h3>Besoins de l'entreprise</h3><ol style="font-size:15px">
+    <li>Le poste de supervision 192.168.10.50 interroge les automates (TCP 502).</li>
+    <li>Aucun autre poste de bureau n'accède à l'atelier.</li>
+    <li>L'atelier ne doit jamais sortir vers Internet.</li>
+    <li>Les bureaux naviguent sur Internet (TCP 443) et utilisent le DNS (UDP 53).</li>
+    <li>Internet accède au serveur web 172.16.0.10 uniquement en HTTPS (TCP 443).</li>
+    <li>Le serveur web ne doit pas pouvoir joindre les bureaux ni l'atelier.</li>
+    <li>L'administrateur 192.168.10.5 administre le serveur web en SSH (TCP 22).</li>
+  </ol></div>
+</div>
+<div class="card">
+  <h3>Règles du pare-feu (lues de haut en bas)</h3>
+  <table id="rules"></table>
+  <div class="row"><button class="ghost" id="add">Ajouter une règle</button><label>Politique par défaut <select id="def"><option value="deny">Bloquer</option><option value="allow">Autoriser</option></select></label><button class="ghost" id="ex0">Charger l'exemple corrigé</button><button class="ghost" id="clear">Tout effacer</button><button id="test">Tester le trafic</button><span id="score"></span></div>
+  <p class="lead" style="font-size:14px">Source et destination : une adresse avec masque (192.168.10.0/24), une adresse seule (/32) ou « any ». Zones : bureaux 192.168.10.0/24, atelier 10.0.20.0/24, DMZ 172.16.0.0/24, Internet = any.</p>
+</div>
+<div class="card"><h3>Trafic de test</h3><table id="traffic"></table></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const PK = [
+  ["Supervision lit un automate", "192.168.10.50", "10.0.20.11", "TCP", 502, "allow"],
+  ["Poste comptable vers automate (logiciel malveillant ?)", "192.168.10.23", "10.0.20.11", "TCP", 502, "deny"],
+  ["Poste de bureau vers l'interface web de l'automate", "192.168.10.31", "10.0.20.12", "TCP", 80, "deny"],
+  ["Automate qui tente de contacter un serveur sur Internet", "10.0.20.11", "185.220.101.4", "TCP", 443, "deny"],
+  ["Navigation web d'un poste de bureau", "192.168.10.23", "151.101.1.69", "TCP", 443, "allow"],
+  ["Résolution DNS d'un poste de bureau", "192.168.10.23", "9.9.9.9", "UDP", 53, "allow"],
+  ["Client Internet vers le site web", "88.12.34.56", "172.16.0.10", "TCP", 443, "allow"],
+  ["Scan Internet du port SSH du serveur web", "45.155.205.99", "172.16.0.10", "TCP", 22, "deny"],
+  ["Attaquant Internet vers le réseau de bureau (RDP)", "45.155.205.99", "192.168.10.23", "TCP", 3389, "deny"],
+  ["Serveur web compromis qui rebondit vers l'atelier", "172.16.0.10", "10.0.20.11", "TCP", 502, "deny"],
+  ["Serveur web compromis vers un poste de bureau", "172.16.0.10", "192.168.10.23", "TCP", 445, "deny"],
+  ["Administrateur en SSH sur le serveur web", "192.168.10.5", "172.16.0.10", "TCP", 22, "allow"],
+  ["Poste de bureau en SSH sur le serveur web", "192.168.10.23", "172.16.0.10", "TCP", 22, "deny"],
+];
+let R = [];
+const ip2n = (ip) => ip.split(".").reduce((a, b) => a * 256 + (+b), 0);
+function inNet(ip, cidr) { cidr = (cidr || "any").trim(); if (cidr === "any" || cidr === "") return true; const [n, m] = cidr.split("/"); const bits = m === undefined ? 32 : +m; if (!/^\d+\.\d+\.\d+\.\d+$/.test(n)) return false; const mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0; return ((ip2n(ip) & mask) >>> 0) === ((ip2n(n) & mask) >>> 0); }
+function match(r, p) { return inNet(p[1], r.src) && inNet(p[2], r.dst) && (r.proto === "any" || r.proto === p[3]) && (r.port === "any" || r.port === "" || +r.port === p[4]); }
+function drawRules() { $("rules").innerHTML = "<tr><th>#</th><th>Action</th><th>Source</th><th>Destination</th><th>Protocole</th><th>Port</th><th></th></tr>" + R.map((r, i) => `<tr><td>${i + 1}</td><td><select data-i="${i}" data-f="act"><option value="allow" ${r.act === "allow" ? "selected" : ""}>Autoriser</option><option value="deny" ${r.act === "deny" ? "selected" : ""}>Bloquer</option></select></td><td><input data-i="${i}" data-f="src" value="${r.src}" class="mono" style="width:160px"></td><td><input data-i="${i}" data-f="dst" value="${r.dst}" class="mono" style="width:160px"></td><td><select data-i="${i}" data-f="proto">${["any", "TCP", "UDP", "ICMP"].map((x) => `<option ${r.proto === x ? "selected" : ""}>${x}</option>`).join("")}</select></td><td><input data-i="${i}" data-f="port" value="${r.port}" style="width:70px"></td><td><button class="ghost" data-up="${i}">▲</button> <button class="ghost" data-del="${i}">✖</button></td></tr>`).join("");
+  document.querySelectorAll("#rules [data-f]").forEach((e) => e.oninput = () => { R[+e.dataset.i][e.dataset.f] = e.value; });
+  document.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { R.splice(+b.dataset.del, 1); drawRules(); });
+  document.querySelectorAll("[data-up]").forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i > 0) { [R[i - 1], R[i]] = [R[i], R[i - 1]]; drawRules(); } }); }
+function drawTraffic(res) { $("traffic").innerHTML = "<tr><th>Flux</th><th>Source</th><th>Destination</th><th>Proto / port</th><th>Attendu</th><th>Décision du pare-feu</th></tr>" + PK.map((p, i) => `<tr><td>${p[0]}</td><td class="mono">${p[1]}</td><td class="mono">${p[2]}</td><td>${p[3]} ${p[4]}</td><td>${p[5] === "allow" ? "autorisé" : "bloqué"}</td><td>${res ? res[i] : ""}</td></tr>`).join(""); }
+$("add").onclick = () => { R.push({ act: "deny", src: "any", dst: "any", proto: "any", port: "any" }); drawRules(); };
+$("ex0").onclick = () => { R = [{ act: "allow", src: "192.168.10.50/32", dst: "10.0.20.0/24", proto: "TCP", port: "502" }, { act: "deny", src: "192.168.10.0/24", dst: "10.0.20.0/24", proto: "any", port: "any" }]; $("def").value = "deny"; drawRules(); };
+$("clear").onclick = () => { R = []; drawRules(); drawTraffic(); $("score").textContent = ""; };
+$("test").onclick = () => { let ok = 0; const res = PK.map((p) => { const i = R.findIndex((r) => match(r, p)); const d = i >= 0 ? R[i].act : $("def").value, good = d === p[5]; if (good) ok++; return `<span class="${good ? "ok" : "ko"}">${d === "allow" ? "autorisé" : "bloqué"}</span> (${i >= 0 ? "règle " + (i + 1) : "politique par défaut"})`; }); drawTraffic(res); $("score").innerHTML = `<b>${ok} / ${PK.length}</b> flux traités comme attendu` + (ok === PK.length ? " : <span class='ok'>politique de sécurité conforme</span>" : ""); };
+$("net").innerHTML = (() => { const Z = [[20, 30, 170, 110, "Bureaux", "192.168.10.0/24", "#E6F2F3"], [20, 170, 170, 110, "Atelier (automates)", "10.0.20.0/24", "#F9E3E6"], [370, 30, 170, 110, "DMZ : serveur web", "172.16.0.10", "#ECE6F5"], [370, 170, 170, 110, "Internet", "any", "#F3F5F8"]];
+  return Z.map(([x, y, w, h, t, n, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" stroke="#9AA3AE"/><text x="${x + w / 2}" y="${y + 45}" text-anchor="middle" font-family="Calibri" font-size="16" font-weight="700">${t}</text><text x="${x + w / 2}" y="${y + 70}" text-anchor="middle" font-family="Courier New" font-size="13">${n}</text>`).join("") + `<rect x="235" y="115" width="90" height="70" rx="8" fill="#1E2430"/><text x="280" y="155" text-anchor="middle" fill="#fff" font-family="Calibri" font-size="15">Pare-feu</text>` + [[190, 85], [190, 225], [370, 85], [370, 225]].map(([x, y]) => `<line x1="${x}" y1="${y}" x2="${x < 280 ? 235 : 325}" y2="${y < 150 ? 130 : 170}" stroke="#1E2430" stroke-width="2"/>`).join(""); })();
+drawRules(); drawTraffic();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

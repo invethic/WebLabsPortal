@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cybersécurité : hameçonnage et escape game | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Cybersécurité : hameçonnage et escape game</span><a class="repo" href="https://github.com/invethic/lab-hameconnage-rancongiciel" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Cybersécurité : hameçonnage et escape game -->
+<h1>Cybersécurité : repérer, réagir</h1>
+<p class="lead">Repérer les messages d'hameçonnage, puis réagir à un rançongiciel dans un escape game de 20 minutes.</p>
+<div class="tabs" id="tabs"><button data-t="phish" class="on">1. Détecter l'hameçonnage</button><button data-t="escape">2. Escape game : rançongiciel</button></div>
+
+<section id="phish">
+  <div class="corrige"><b>Exercice 0 corrigé.</b> « Votre compte bancaire est suspendu, cliquez ici sous 24 h » : urgence, menace, lien vers un domaine inconnu, fautes. C'est une attaque contre la confidentialité (vol d'identifiants). Bonne réaction : ne pas cliquer, appeler la banque au numéro habituel, signaler sur signal-spam.fr.</div>
+  <p>Pour chaque message, <b>cliquez sur les éléments suspects</b> (ils se surlignent), puis donnez votre verdict.</p>
+  <div id="mails"></div>
+  <div class="card"><b>Score :</b> <span id="pscore">0</span> indices trouvés, <span id="vscore">0</span> verdicts justes sur 4.</div>
+</section>
+
+<section id="escape" class="hidden">
+  <div class="card">
+    <h2 style="margin-top:0">Lundi 7h42, club de basket Les Aigles</h2>
+    <p>La secrétaire allume son poste : « Vos fichiers sont chiffrés. Payez 2 bitcoins sous 48 h. » Les fichiers des licenciés sont inaccessibles. Votre équipe a <b>20 minutes</b> pour réagir correctement. Chaque énigme résolue donne une partie du code de sortie.</p>
+    <div class="row"><button id="start">Démarrer le chrono</button><span class="mono" id="timer" style="font-size:22px">20:00</span><span>Code de sortie : <b class="mono" id="code">_ _ _ _</b></span></div>
+  </div>
+  <div class="card" id="e1"><h3>Énigme 1 : les bons gestes, dans l'ordre</h3><p>Numérotez les actions de 1 à 4.</p><div id="order"></div><div class="row"><button data-e="1">Valider</button><span id="r1"></span></div></div>
+  <div class="card" id="e2"><h3>Énigme 2 : le message laissé par l'ancien informaticien</h3><p>Il est chiffré avec César. Où est la sauvegarde ? Tapez le dernier mot du message déchiffré.</p><pre>OD VDXYHJDUGH HVW GDQV OH FRIIUH</pre><p class="lead" style="font-size:14px">Indice : utilisez le laboratoire de cryptographie (force brute).</p><div class="row"><input id="a2" placeholder="mot"><button data-e="2">Valider</button><span id="r2"></span></div></div>
+  <div class="card" id="e3"><h3>Énigme 3 : la sauvegarde est-elle fiable ?</h3><p>Quelle organisation respecte la règle 3-2-1 (3 copies, 2 supports différents, 1 copie hors site et hors ligne) ?</p>
+    <div id="opts"></div><div class="row"><button data-e="3">Valider</button><span id="r3"></span></div></div>
+  <div class="card" id="e4"><h3>Énigme 4 : le mot de passe administrateur</h3><p>Le journal montre que l'attaquant est entré avec le compte admin. Son empreinte SHA-256 commence par <span class="mono" id="h4"></span>. Lequel de ces mots de passe faibles était utilisé ?</p><div class="row" id="cands"></div><div class="row"><span id="r4"></span></div></div>
+  <div class="card corrige hidden" id="win"><h3>Sortie réussie</h3><p>Fiche réflexe à retenir : <b>1. Isoler</b> le poste du réseau sans l'éteindre. <b>2. Alerter</b> le responsable et le prestataire. <b>3. Tracer</b> : photo de l'écran, heure, journaux. <b>4. Restaurer</b> depuis une sauvegarde hors ligne saine, déposer plainte, changer tous les mots de passe et activer la double authentification. Ne jamais payer la rançon.</p><p id="wtime"></p></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => { document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b)); document.querySelectorAll("section").forEach((s) => s.classList.toggle("hidden", s.id !== b.dataset.t)); });
+const C = (t, why) => `<span class="clue" data-why="${why}" style="cursor:pointer;border-radius:3px">${t}</span>`;
+const MAILS = [
+  { from: `Service Client ${C("&lt;securite@banque-centrale-verif.com&gt;", "Domaine qui imite la banque")}`, subj: `${C("URGENT", "Urgence artificielle")} : votre compte sera suspendu`, body: `Cher client, nous avons détecté une activité inhabituelle. ${C("Vous devez confirmez vos identifiants sous 24 heures", "Pression du délai et faute d'accord")} sinon votre compte sera bloqué. <br><br>${C("[ Vérifier mon compte ]", "Lien vers un site inconnu")}`, fraud: true, exp: "Frauduleux : domaine imité, urgence, demande d'identifiants." },
+  { from: "Mme Leroy &lt;c.leroy@club-aigles.fr&gt;", subj: "Planning des entraînements de janvier", body: "Bonjour à tous, vous trouverez ci-dessous le planning des entraînements de janvier. Les horaires sont inchangés. Bonne semaine, Claire Leroy, secrétaire du club.", fraud: false, exp: "Légitime : expéditeur connu, domaine du club, aucune demande sensible, pas de lien ni de pièce jointe suspecte." },
+  { from: `Le Président ${C("&lt;president.aigles@gmail.com&gt;", "Adresse personnelle au lieu du domaine du club")}`, subj: "Demande confidentielle", body: `Bonjour, je suis en réunion et ${C("injoignable par téléphone", "Empêche la vérification")}. ${C("Achetez 5 cartes cadeaux de 100 €", "Demande d'argent inhabituelle")} pour les bénévoles et envoyez-moi les codes. ${C("N'en parlez à personne", "Demande de secret")}, c'est une surprise.`, fraud: true, exp: "Frauduleux : arnaque au président (fraude au faux dirigeant)." },
+  { from: `Livraison ${C("&lt;suivi@colis-livr4ison.info&gt;", "Domaine fantaisiste")}`, subj: "Votre colis est en attente", body: `Votre colis n'a pas pu être livré. ${C("Payez 1,99 € de frais de réexpédition", "Petit paiement pour voler la carte bancaire")} en ouvrant ${C("la pièce jointe colis_facture.pdf.exe", "Double extension : programme exécutable")}.`, fraud: true, exp: "Frauduleux : faux transporteur, paiement et pièce jointe exécutable." },
+];
+let found = 0, verdicts = 0;
+$("mails").innerHTML = MAILS.map((m, i) => `<div class="card"><div><b>De :</b> ${m.from}</div><div><b>Objet :</b> ${m.subj}</div><hr style="border:none;border-top:1px solid #D6DBE2"><div>${m.body}</div><div class="row" style="margin-top:12px"><button class="ghost" data-m="${i}" data-v="0">Légitime</button><button class="ghost" data-m="${i}" data-v="1">Frauduleux</button><span id="v${i}"></span></div><div class="lead" id="w${i}" style="font-size:14px"></div></div>`).join("");
+document.querySelectorAll(".clue").forEach((c) => c.onclick = () => { if (c.dataset.done) return; c.dataset.done = 1; c.style.background = "#F9D7DB"; found++; $("pscore").textContent = found; const w = c.closest(".card").querySelector("[id^=w]"); w.innerHTML += "• " + c.dataset.why + "<br>"; });
+document.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { const i = +b.dataset.m, m = MAILS[i]; if ($("v" + i).dataset.done) return; $("v" + i).dataset.done = 1; const ok = (b.dataset.v === "1") === m.fraud; if (ok) verdicts++; $("vscore").textContent = verdicts; $("v" + i).innerHTML = (ok ? "<span class='ok'>Juste</span> : " : "<span class='ko'>Faux</span> : ") + m.exp; });
+
+// Escape game
+let parts = ["_", "_", "_", "_"], t0 = null, iv = null;
+const ACTIONS = [["Restaurer depuis une sauvegarde saine et changer les mots de passe", 4], ["Débrancher le poste du réseau, sans l'éteindre", 1], ["Photographier l'écran et noter l'heure", 3], ["Prévenir le responsable et le prestataire informatique", 2]];
+$("order").innerHTML = ACTIONS.map((a, i) => `<div class="row"><select id="o${i}"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>4</option></select><span>${a[0]}</span></div>`).join("");
+const OPTS = ["Une clé USB branchée en permanence sur le poste de la secrétaire.", "Le serveur du club et un disque réseau dans le même bureau, synchronisés en continu.", "Les fichiers sur le poste, une copie sur un disque externe débranché après chaque sauvegarde et rangé chez le trésorier, une copie sur un service en ligne.", "Deux copies sur le même disque dur, dans deux dossiers différents."];
+$("opts").innerHTML = OPTS.map((o, i) => `<div class="row"><label><input type="radio" name="o3" value="${i}"> ${o}</label></div>`).join("");
+const CANDS = ["azerty", "Valmont59", "admin123", "club2027", "basket", "123456"];
+function code() { $("code").textContent = parts.join(" "); if (!parts.includes("_")) { $("win").classList.remove("hidden"); clearInterval(iv); $("wtime").textContent = t0 ? `Temps : ${$("timer").textContent} restant.` : ""; } }
+function res(n, ok, digit, msg) { $("r" + n).innerHTML = ok ? `<span class="ok">Bravo : chiffre ${digit}</span>` : `<span class="ko">${msg || "Non, réessayez"}</span>`; if (ok) { parts[n - 1] = digit; code(); } }
+document.querySelectorAll("[data-e]").forEach((b) => b.onclick = () => {
+  const e = b.dataset.e;
+  if (e === "1") res(1, ACTIONS.every((a, i) => +$("o" + i).value === a[1]), "4", "L'ordre n'est pas bon");
+  if (e === "2") res(2, $("a2").value.trim().toUpperCase() === "COFFRE", "2");
+  if (e === "3") { const c = document.querySelector("input[name=o3]:checked"); res(3, c && c.value === "2", "1", "Cette solution ne protège pas d'un rançongiciel"); }
+});
+</script>
+<script>
+// réutilise la fonction SHA-256 du laboratoire de cryptographie
+function sha256(ascii) {
+  const r = (v, a) => (v >>> a) | (v << (32 - a)); const bytes = new TextEncoder().encode(ascii);
+  const K = [], H = []; let p = 2;
+  for (let c = 0; c < 64; p++) { let pr = true; for (let f = 2; f * f <= p; f++) if (p % f === 0) { pr = false; break; } if (pr) { if (c < 8) H[c] = (Math.pow(p, 1 / 2) * 4294967296) | 0; K[c++] = (Math.pow(p, 1 / 3) * 4294967296) | 0; } }
+  const l = bytes.length, words = []; for (let i = 0; i < l; i++) words[i >> 2] |= bytes[i] << ((3 - i) % 4) * 8;
+  words[l >> 2] |= 0x80 << ((3 - l) % 4) * 8; const n = ((l + 8) >> 6) * 16 + 15; for (let i = (l >> 2) + 1; i <= n; i++) words[i] = words[i] | 0;
+  words[n] = l * 8;
+  for (let j = 0; j < words.length; j += 16) { const w = words.slice(j, j + 16); const o = H.slice(0);
+    for (let i = 0; i < 64; i++) { if (i >= 16) { const w15 = w[i - 15], w2 = w[i - 2]; w[i] = (w[i - 16] + (r(w15, 7) ^ r(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (r(w2, 17) ^ r(w2, 19) ^ (w2 >>> 10))) | 0; }
+      const [a, b, c, d, e, f, g, h] = o; const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0; const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      o.unshift((t1 + t2) | 0); o.pop(); o[4] = (o[4] + t1) | 0; }
+    for (let i = 0; i < 8; i++) H[i] = (H[i] + o[i]) | 0; }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+document.getElementById("h4").textContent = sha256("admin123").slice(0, 12) + "...";
+document.getElementById("cands").innerHTML = CANDS.map((c) => `<button class="ghost" data-c="${c}">${c}</button>`).join("") + "<span class='lead' style='font-size:14px'>Cliquez sur un mot de passe pour voir son empreinte.</span>";
+document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { const h = sha256(b.dataset.c); const ok = b.dataset.c === "admin123"; document.getElementById("r4").innerHTML = `<span class="mono">${h.slice(0, 12)}...</span> ` + (ok ? "<span class='ok'>Correspondance : chiffre 7. Ce mot de passe était dans tous les dictionnaires.</span>" : "<span class='ko'>Pas de correspondance</span>"); if (ok) { parts[3] = "7"; code(); } });
+document.getElementById("start").onclick = () => { if (iv) return; t0 = Date.now(); iv = setInterval(() => { const left = Math.max(0, 1200 - Math.floor((Date.now() - t0) / 1000)); document.getElementById("timer").textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); if (!left) { clearInterval(iv); document.getElementById("timer").innerHTML = "<span class='ko'>Temps écoulé</span>"; } }, 500); };
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

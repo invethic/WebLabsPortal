@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portail des labs | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Portail des labs</span><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Portail des labs -->
+<script src="config.js"></script>
+<h1 id="siteName"></h1>
+<p class="lead" id="tagline"></p>
+<div class="card">
+  <div class="grid g3">
+    <label><b>1. Votre diplôme</b><br><select id="dip" style="width:100%"></select></label>
+    <label><b>2. Votre niveau et module</b><br><select id="par" style="width:100%"></select></label>
+    <label><b>3. Filtrer</b><br><input id="q" placeholder="mot-clé : CRC, neurone, pare-feu..." style="width:100%"></label>
+  </div>
+  <div class="row" id="doms"></div>
+</div>
+<p id="count" class="lead"></p>
+<div class="grid g3" id="cards"></div>
+<h2>Pour les enseignants</h2>
+<div class="card">
+  <p><b>En local :</b> copiez ce dossier sur une clé USB ou un lecteur réseau, puis ouvrez index.html dans Firefox, Chrome ou Edge. Aucune installation, aucune connexion : chaque lab est un fichier autonome.</p>
+  <p><b>En ligne :</b> publiez ce dossier tel quel sur GitHub Pages, Vercel ou tout hébergement statique. Les élèves choisissent leur diplôme et leur niveau, l'adresse retient le choix (par exemple index.html#ciel2) pour la partager.</p>
+  <p><b>Personnaliser :</b> les diplômes, niveaux, labs et liens vers les dépôts GitHub (PPT et TD) sont décrits dans config.js.</p>
+  <p><b>Python :</b> le dossier python contient des versions des labs à exécuter dans Thonny, EduPython ou IDLE.</p>
+</div>
+<script>
+const C = window.LABS_CONFIG, $ = (id) => document.getElementById(id);
+$("siteName").textContent = C.site.name; $("tagline").textContent = C.site.tagline; document.title = C.site.name;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const dips = [...new Set(C.parcours.map((p) => p.diplome))];
+$("dip").innerHTML = "<option value=''>Tous les diplômes</option>" + dips.map((d) => `<option>${d}</option>`).join("");
+let dom = "";
+function fillPar() { const d = $("dip").value; const list = C.parcours.filter((p) => !d || p.diplome === d); $("par").innerHTML = "<option value=''>Tous les niveaux</option>" + list.map((p) => `<option value="${p.id}">${d ? "" : p.diplome + " : "}${p.niveau} : ${p.theme}</option>`).join(""); }
+function render() {
+  const pid = $("par").value, d = $("dip").value, q = $("q").value.trim().toLowerCase();
+  const ids = pid ? [pid] : C.parcours.filter((p) => !d || p.diplome === d).map((p) => p.id);
+  let labs = C.labs.filter((l) => l.parcours.some((x) => ids.includes(x)));
+  const domains = [...new Set(labs.map((l) => l.domaine))];
+  $("doms").innerHTML = ["", ...domains].map((x) => `<button class="${x === dom ? "" : "ghost"}" data-d="${x}">${x || "Toutes les disciplines"}</button>`).join("");
+  document.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { dom = b.dataset.d; render(); });
+  if (dom && !domains.includes(dom)) dom = "";
+  labs = labs.filter((l) => (!dom || l.domaine === dom) && (!q || (l.titre + " " + l.desc + " " + l.domaine).toLowerCase().includes(q)));
+  const p = C.parcours.find((x) => x.id === pid);
+  $("count").textContent = `${labs.length} lab(s)` + (p ? ` pour ${p.diplome}, ${p.niveau} : ${p.theme}` : d ? ` pour ${d}` : "");
+  $("cards").innerHTML = labs.map((l) => `<div class="card" style="margin:0;display:flex;flex-direction:column"><span class="pill" style="align-self:flex-start">${l.domaine}</span><h3>${l.titre}</h3><p style="margin:0 0 12px;color:#5F6B7A;flex:1">${l.desc}</p><div class="row" style="margin:0"><a class="btn" href="${l.file}">Ouvrir le lab</a>${C.site.show_repo_links && l.repo ? `<a class="btn" style="background:#fff;color:#028090" href="https://github.com/${C.site.github_org}/${l.repo}" target="_blank" rel="noopener">PPT et TD</a>` : ""}</div></div>`).join("");
+  store.set("labs-parcours", pid); store.set("labs-dip", d); if (pid) history.replaceState(null, "", "#" + pid);
+}
+$("dip").onchange = () => { fillPar(); render(); }; $("par").onchange = render; $("q").oninput = render;
+const h = location.hash.slice(1), init = C.parcours.find((p) => p.id === h) ? h : store.get("labs-parcours");
+const ip = C.parcours.find((p) => p.id === init);
+if (ip) { $("dip").value = ip.diplome; fillPar(); $("par").value = ip.id; } else { $("dip").value = store.get("labs-dip") || ""; fillPar(); }
+render();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

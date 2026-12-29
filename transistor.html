@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transistor bipolaire en commutation | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Transistor bipolaire en commutation</span><a class="repo" href="https://github.com/invethic/lab-transistor" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Transistor bipolaire en commutation -->
+<h1>Transistor bipolaire NPN en commutation</h1>
+<p class="lead">Dimensionnez la résistance de base pour qu'une sortie de microcontrôleur pilote une charge, et vérifiez que le transistor est bien saturé.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Une sortie 3,3 V pilote une LED (Vf = 2 V, 20 mA) alimentée en 5 V via un NPN (β min = 100, VBE = 0,7 V, VCEsat = 0,2 V).<br>1. Résistance de collecteur : Rc = (5 - 2 - 0,2) / 0,020 = 140 Ω, on prend <b>150 Ω</b> (E12), donc Ic = 2,8 / 150 ≈ 18,7 mA.<br>2. Courant de base avec un coefficient de sursaturation k = 3 : Ib = k × Ic / β = 3 × 18,7 / 100 ≈ 0,56 mA.<br>3. Rb = (3,3 - 0,7) / 0,56 mA ≈ 4,6 kΩ, on prend la valeur normalisée inférieure <b>3,9 kΩ</b> pour garantir la saturation (Ib ≈ 0,67 mA).</div>
+<div class="grid g2">
+  <div class="card">
+    <h3>Données</h3>
+    <div class="grid g2">
+      <label>Charge <select id="load"><option value="led">LED</option><option value="relay">Relais</option><option value="motor">Petit moteur</option></select></label>
+      <label>Tension d'alimentation Vcc (V) <input id="vcc" type="number" value="5" style="width:80px"></label>
+      <label>Tension de commande (V) <select id="vcmd"><option>3.3</option><option>5</option></select></label>
+      <label>β minimal <input id="beta" type="number" value="100" style="width:80px"></label>
+      <label>Sursaturation k <input id="k" type="number" value="3" style="width:80px"></label>
+      <label id="lp1">Vf LED (V) <input id="p1" type="number" value="2" step="0.1" style="width:80px"></label>
+      <label id="lp2">If LED (mA) <input id="p2" type="number" value="20" style="width:80px"></label>
+    </div>
+  </div>
+  <div class="card"><h3>Calcul</h3><div id="calc"></div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h3>Schéma</h3><canvas id="sch" width="520" height="300" style="width:100%;background:#fff;border:1px solid #D6DBE2;border-radius:8px"></canvas></div>
+  <div class="card"><h3>Ic en fonction de la tension de commande</h3><canvas id="cv" class="plot" width="520" height="300"></canvas><p class="lead" style="font-size:14px">Bloqué, puis zone linéaire (Ic = β Ib), puis saturé (Ic limité par la charge).</p></div>
+</div>
+<div class="card"><h3>À vous de jouer</h3><ol>
+  <li>Refaites le calcul pour un relais 5 V de bobine 70 Ω. Pourquoi faut-il une diode de roue libre ?</li>
+  <li>Le β réel varie de 100 à 300 selon les transistors. Pourquoi le calcul utilise-t-il le β minimal ?</li>
+  <li>Que se passe-t-il si Rb est trop grande ? Montrez-le sur la courbe et calculez la puissance dissipée en zone linéaire.</li>
+</ol></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+function e12(x, dir) { const d = Math.pow(10, Math.floor(Math.log10(x))); const c = []; [-1, 0, 1].forEach((k) => E12.forEach((v) => c.push(v * d * Math.pow(10, k)))); c.sort((a, b) => a - b); return dir < 0 ? c.filter((v) => v <= x * 1.0001).pop() : c.find((v) => v >= x * 0.9999); }
+const VBE = 0.7, VCE = 0.2;
+$("load").onchange = () => { const l = $("load").value; const P = { led: ["Vf LED (V)", 2, "If LED (mA)", 20], relay: ["Bobine : tension nominale (V)", 5, "Bobine : résistance (Ω)", 70], motor: ["Moteur : tension (V)", 5, "Moteur : courant (mA)", 150] }[l];
+  $("lp1").firstChild.textContent = P[0] + " "; $("p1").value = P[1]; $("lp2").firstChild.textContent = P[2] + " "; $("p2").value = P[3]; draw(); };
+function draw() {
+  const l = $("load").value, Vcc = +$("vcc").value, Vc = +$("vcmd").value, b = +$("beta").value, k = +$("k").value, p1 = +$("p1").value, p2 = +$("p2").value;
+  let h = "", Ic, Rc = null;
+  if (l === "led") { const r = (Vcc - p1 - VCE) / (p2 / 1000); Rc = e12(r, 1); Ic = (Vcc - p1 - VCE) / Rc; h += `<p>Rc = (Vcc - Vf - VCEsat) / If = (${fr(Vcc)} - ${fr(p1)} - 0,2) / ${fr(p2)} mA = ${fr(r, 0)} Ω, valeur E12 supérieure : <b>${fr(Rc, 0)} Ω</b>, Ic = <b>${fr(Ic * 1000, 1)} mA</b></p>`; }
+  else if (l === "relay") { Ic = (Vcc - VCE) / p2; h += `<p>Ic = (Vcc - VCEsat) / Rbobine = (${fr(Vcc)} - 0,2) / ${fr(p2, 0)} = <b>${fr(Ic * 1000, 1)} mA</b></p>`; }
+  else { Ic = p2 / 1000; h += `<p>Courant du moteur : Ic = <b>${fr(p2, 0)} mA</b> (prévoir le courant de démarrage, souvent 3 à 5 fois plus).</p>`; }
+  const Ib = k * Ic / b, Rb = (Vc - VBE) / Ib, Rbn = e12(Rb, -1), Ibr = (Vc - VBE) / Rbn;
+  h += `<p>Ib = k × Ic / β = ${fr(k)} × ${fr(Ic * 1000, 1)} mA / ${fr(b, 0)} = <b>${fr(Ib * 1000, 2)} mA</b></p><p>Rb = (Vcmd - VBE) / Ib = (${fr(Vc)} - 0,7) / ${fr(Ib * 1000, 2)} mA = ${eng(Rb, "Ω")}, valeur E12 inférieure : <b>${eng(Rbn, "Ω")}</b></p>`;
+  const ok = Ibr * b >= Ic, mcu = Ibr * 1000;
+  h += `<p>Vérification : Ib réel = ${fr(mcu, 2)} mA, β × Ib = ${fr(Ibr * b * 1000, 1)} mA ${ok ? "≥" : "&lt;"} Ic : ${ok ? "<span class='ok'>transistor saturé</span>" : "<span class='ko'>pas saturé</span>"}</p><p>Courant demandé à la sortie du microcontrôleur : ${fr(mcu, 2)} mA ${mcu > 8 ? "<span class='ko'>(trop élevé pour beaucoup de microcontrôleurs : utilisez un transistor à plus fort β ou un MOSFET)</span>" : "<span class='ok'>(acceptable)</span>"}</p><p>Puissance dissipée dans le transistor saturé : 0,2 V × ${fr(Ic * 1000, 1)} mA = ${fr(VCE * Ic * 1000, 1)} mW</p>`;
+  if (l !== "led") h += "<p class='note'>Charge inductive : ajoutez une diode de roue libre en parallèle inverse sur la bobine, sinon la surtension à l'ouverture détruit le transistor.</p>";
+  $("calc").innerHTML = h;
+  const pts = []; for (let i = 0; i <= 200; i++) { const v = i / 200 * Vc, ib = Math.max(0, (v - VBE) / Rbn); pts.push([v, Math.min(b * ib, Ic) * 1000]); }
+  plot($("cv"), { x: [0, Vc], y: [0, Ic * 1000 * 1.2], xlabel: "tension de commande (V)", ylabel: "Ic (mA)", series: [{ pts, color: "#028090" }, { pts: [[0, Ic * 1000], [Vc, Ic * 1000]], color: "#9B2335", dash: [5, 4], width: 1 }] });
+  schema(l, Rc, Rbn);
+}
+function schema(l, Rc, Rb) { const g = $("sch").getContext("2d"); g.clearRect(0, 0, 520, 300); g.strokeStyle = "#1E2430"; g.fillStyle = "#1E2430"; g.lineWidth = 2; g.font = "14px Calibri, Arial";
+  const L = (p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+  L([[330, 20], [330, 50]]); g.fillText("+Vcc", 342, 30);
+  if (l === "led") { g.strokeRect(321, 50, 18, 50); g.fillText("Rc " + eng(Rc, "Ω", 1), 345, 80); L([[330, 100], [330, 120]]); L([[315, 120], [345, 120], [330, 145], [315, 120]]); L([[315, 145], [345, 145]]); g.fillText("LED", 350, 140); L([[330, 145], [330, 170]]); }
+  else { g.strokeRect(318, 55, 24, 70); g.fillText(l === "relay" ? "Bobine" : "Moteur", 350, 95); L([[330, 50], [330, 55]]); L([[330, 125], [330, 170]]); L([[300, 60], [300, 120]]); L([[290, 100], [310, 100], [300, 80], [290, 100]]); L([[290, 80], [310, 80]]); L([[300, 60], [330, 60]]); L([[300, 120], [330, 120]]); g.fillText("diode", 248, 92); }
+  g.beginPath(); g.arc(320, 200, 32, 0, 7); g.stroke(); L([[310, 182], [310, 218]]); L([[310, 192], [330, 170]]); L([[310, 208], [330, 230]]); L([[330, 230], [330, 270]]); L([[322, 226], [330, 230], [326, 221]]);
+  L([[310, 200], [240, 200]]); g.strokeRect(170, 191, 70, 18); g.fillText("Rb " + eng(Rb, "Ω", 1), 170, 186); L([[170, 200], [70, 200]]); g.fillText("Sortie µC", 20, 225);
+  L([[315, 270], [345, 270]]); L([[320, 276], [340, 276]]); L([[326, 282], [334, 282]]); g.fillText("NPN", 360, 205);
+}
+["vcc", "vcmd", "beta", "k", "p1", "p2"].forEach((i) => $(i).oninput = draw); draw();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>

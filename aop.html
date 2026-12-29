@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amplificateur opérationnel | Invethic Labs</title>
+<style>:root{--ink:#1E2430;--muted:#5F6B7A;--line:#D6DBE2;--bg:#F5F7FA;--card:#FFFFFF;--acc:#028090;--acc2:#9B2335;--ok:#2E7D4F;--ko:#B23A48;--warn:#C0631B;--code:#1E2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--ink);color:#fff;font-size:15px}
+.top .home{color:#fff;font-weight:700;text-decoration:none}
+.top .sep{opacity:.5}
+.badge{margin-left:auto;background:#2E7D4F;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:30px;margin:6px 0 6px}
+h2{font-family:Cambria,Georgia,serif;font-size:22px;margin:26px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--acc)}
+button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+textarea.code,pre,code,.mono{font-family:"Courier New",Consolas,monospace;font-size:14px}
+textarea.code{width:100%;min-height:340px;background:var(--code);color:#E6EDF3;border:none;padding:12px;tab-size:2}
+pre{background:var(--code);color:#E6EDF3;padding:10px 12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+.check li{list-style:none;margin:4px 0}
+.check li::before{content:"\25CB  ";color:var(--muted)}
+.check li.pass::before{content:"\2714  ";color:var(--ok)}
+.check li.fail::before{content:"\2716  ";color:var(--ko)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EDEFF2}
+.corrige{background:#EAF5EE;border:1px solid #B9DCC6;border-radius:8px;padding:12px 14px}
+.note{background:#FFF7E0;border:1px solid #F0D48A;border-radius:8px;padding:10px 14px;font-size:15px}
+.hidden{display:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:#EDEFF2}
+iframe.preview{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.top .repo{color:#CFE9EC;font-size:14px;margin-left:16px}
+.kpi{font-size:28px;font-weight:700}
+.formula{font-family:Cambria,Georgia,serif;font-size:18px;background:#F3F5F8;border-radius:8px;padding:8px 12px;display:inline-block}
+canvas.plot{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.seg{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:1px;font-family:"Courier New",monospace}
+.bit{display:inline-block;width:26px;text-align:center;border:1px solid var(--line);border-radius:4px;margin:1px;font-family:"Courier New",monospace;cursor:pointer;background:#fff}
+.bit.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bit.err{background:var(--ko);color:#fff;border-color:var(--ko)}
+</style>
+<script>// Outils communs aux labs : format des nombres et tracé de courbes sur canvas
+function fr(x, d = 2) { if (!isFinite(x)) return "∞"; return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d }); }
+function eng(x, unit, d = 3) { // notation ingénieur : 4700 -> 4,7 k
+  if (x === 0) return "0 " + unit; const p = [["G", 1e9], ["M", 1e6], ["k", 1e3], ["", 1], ["m", 1e-3], ["µ", 1e-6], ["n", 1e-9], ["p", 1e-12]];
+  for (const [s, v] of p) if (Math.abs(x) >= v * 0.9999) return fr(x / v, d) + " " + s + unit; return fr(x / 1e-12, d) + " p" + unit;
+}
+function niceTicks(a, b, n = 6) { const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const st = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+function plot(cv, o) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 62, R = 16, T = (o.ylabel || o.legend) ? 32 : 14, B = 42;
+  const [x0, x1] = o.x, [y0, y1] = o.y, lx = !!o.logx;
+  const X = (x) => L + (lx ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  g.clearRect(0, 0, W, H); g.font = "12px Calibri, Arial"; g.lineWidth = 1;
+  const xt = lx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(x0)); e <= Math.floor(Math.log10(x1)); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(x0, x1, o.nx || 8);
+  g.strokeStyle = "#E3E7EC"; g.fillStyle = "#5F6B7A";
+  xt.forEach((v) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(o.fx ? o.fx(v) : fr(v), X(v) - 10, H - B + 15); });
+  if (lx) { g.strokeStyle = "#F0F2F5"; for (let e = Math.floor(Math.log10(x0)); e < Math.log10(x1); e++) for (let m = 2; m < 10; m++) { const v = m * Math.pow(10, e); if (v > x0 && v < x1) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); } } }
+  g.strokeStyle = "#E3E7EC";
+  niceTicks(y0, y1, o.ny || 6).forEach((v) => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(o.fy ? o.fy(v) : fr(v), 4, Y(v) + 4); });
+  g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  if (y0 < 0 && y1 > 0) { g.strokeStyle = "#9AA3AE"; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke(); }
+  g.fillStyle = "#1E2430"; if (o.xlabel) g.fillText(o.xlabel, W / 2 - o.xlabel.length * 2.6, H - 6); if (o.ylabel) g.fillText(o.ylabel, 6, 16);
+  g.save(); g.beginPath(); g.rect(L, T - 2, W - L - R, H - T - B + 4); g.clip();
+  for (const s of o.series || []) {
+    g.strokeStyle = s.color || "#028090"; g.fillStyle = s.color || "#028090"; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    if (s.dots) { s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), s.r || 3, 0, 7); g.fill(); }); continue; }
+    g.beginPath(); s.pts.forEach(([x, y], i) => { if (s.step && i) g.lineTo(X(x), Y(s.pts[i - 1][1])); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+  }
+  g.restore(); g.setLineDash([]);
+  if (o.legend) { const wd = o.legend.reduce((a, [, t]) => a + 30 + g.measureText(t).width, 0); let lx2 = W - R - wd; o.legend.forEach(([c, t]) => { g.fillStyle = c; g.fillRect(lx2, 10, 14, 4); g.fillStyle = "#1E2430"; g.fillText(t, lx2 + 18, 16); lx2 += 30 + g.measureText(t).width; }); }
+  return { X, Y };
+}
+function initTabs(root = document) { root.querySelectorAll("[data-tabs]").forEach((bar) => { const btns = bar.querySelectorAll("button[data-t]"); btns.forEach((b) => b.addEventListener("click", () => { btns.forEach((x) => x.classList.toggle("on", x === b)); btns.forEach((x) => { const s = document.getElementById(x.dataset.t); if (s) s.classList.toggle("hidden", x !== b); }); })); }); }
+document.addEventListener("DOMContentLoaded", () => initTabs());
+</script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Invethic Labs</a><span class="sep">/</span><span>Amplificateur opérationnel</span><a class="repo" href="https://github.com/invethic/lab-aop" target="_blank" rel="noopener">PPT et TD sur GitHub</a><span class="badge">Fonctionne sans internet</span></header>
+<main>
+<!-- title: Amplificateur opérationnel -->
+<h1>Amplificateur opérationnel (AOP)</h1>
+<p class="lead">Choisissez un montage, réglez les résistances et le signal d'entrée, observez la sortie et la saturation.</p>
+<div class="corrige"><b>Exercice 0 corrigé.</b> Montage inverseur, R1 = 10 kΩ, R2 = 47 kΩ, alimentation ±15 V (saturation vers ±13,5 V). Gain : G = -R2 / R1 = <b>-4,7</b>. Pour Vin = 0,5 V : Vout = -4,7 × 0,5 = <b>-2,35 V</b>. Pour Vin = 3 V, le calcul donne -14,1 V, mais la sortie ne peut pas dépasser -13,5 V : l'AOP est <b>saturé</b>.</div>
+<div class="grid g2">
+  <div class="card">
+    <div class="row"><label>Montage <select id="m"><option value="inv">Inverseur</option><option value="ninv">Non inverseur</option><option value="suiv">Suiveur</option><option value="som">Sommateur inverseur</option><option value="comp">Comparateur</option></select></label></div>
+    <canvas id="sch" width="560" height="260" style="width:100%;background:#fff;border:1px solid #D6DBE2;border-radius:8px"></canvas>
+  </div>
+  <div class="card">
+    <div class="grid g2">
+      <label>R1 (kΩ) <input id="r1" type="number" value="10" style="width:90px"></label><label>R2 (kΩ) <input id="r2" type="number" value="47" style="width:90px"></label>
+      <label>Amplitude Vin (V) <input id="a" type="number" value="0.5" step="0.1" style="width:90px"></label><label>Décalage Vin (V) <input id="o" type="number" value="0" step="0.1" style="width:90px"></label>
+      <label>V2 ou Vref (V) <input id="v2" type="number" value="1" step="0.1" style="width:90px"></label><label>Alimentation ±Vcc (V) <input id="vcc" type="number" value="15" style="width:90px"></label>
+    </div>
+    <p class="formula" id="form"></p><p id="info"></p>
+  </div>
+</div>
+<div class="card"><canvas id="cv" class="plot" width="1100" height="320"></canvas></div>
+<div class="card"><h3>À vous de jouer</h3><ol>
+  <li>Montage non inverseur : choisissez R1 et R2 pour un gain de 11. Quelle amplitude maximale de Vin évite la saturation avec ±12 V ?</li>
+  <li>Un capteur fournit 0 à 100 mV. Concevez un amplificateur pour obtenir 0 à 5 V. Quel montage, quel gain, quelles résistances normalisées ?</li>
+  <li>Comparateur : réglez Vref = 1 V et observez la sortie. Citez une application (alarme de température, détection de seuil).</li>
+</ol></div>
+<script>
+const $ = (id) => document.getElementById(id);
+function gainInfo() { const R1 = +$("r1").value, R2 = +$("r2").value, m = $("m").value;
+  return { inv: [-R2 / R1, `G = -R2 / R1 = -${fr(R2, 1)} / ${fr(R1, 1)} = <b>${fr(-R2 / R1, 2)}</b>`], ninv: [1 + R2 / R1, `G = 1 + R2 / R1 = 1 + ${fr(R2, 1)} / ${fr(R1, 1)} = <b>${fr(1 + R2 / R1, 2)}</b>`], suiv: [1, "G = <b>1</b> : Vout = Vin (adaptation d'impédance)"], som: [-R2 / R1, `Vout = -(R2 / R1) × (Vin + V2) = <b>-${fr(R2 / R1, 2)} × (Vin + V2)</b>`], comp: [null, "Vout = +Vsat si Vin &gt; Vref, sinon -Vsat"] }[m]; }
+function draw() {
+  const m = $("m").value, [G, txt] = gainInfo(), Vcc = +$("vcc").value, sat = Vcc - 1.5, A = +$("a").value, O = +$("o").value, V2 = +$("v2").value;
+  $("form").innerHTML = txt;
+  const vin = [], vout = [], ideal = []; let satured = false;
+  for (let i = 0; i <= 800; i++) { const t = i / 800 * 2, x = O + A * Math.sin(2 * Math.PI * t); let y;
+    if (m === "comp") y = x > V2 ? sat : -sat; else if (m === "som") y = G * (x + V2); else y = G * x;
+    const ys = Math.max(-sat, Math.min(sat, y)); if (ys !== y) satured = true; vin.push([t, x]); vout.push([t, ys]); ideal.push([t, y]); }
+  const series = [{ pts: vin, color: "#C0631B" }, { pts: vout, color: "#028090", width: 2.5 }];
+  if (satured && m !== "comp") series.splice(1, 0, { pts: ideal, color: "#C5CBD3", dash: [5, 4], width: 1.5 });
+  if (m === "comp") series.push({ pts: [[0, V2], [2, V2]], color: "#5B3E96", dash: [6, 4], width: 1.5 });
+  plot($("cv"), { x: [0, 2], y: [-Vcc, Vcc], xlabel: "temps (périodes)", ylabel: "tension (V)", series: series.concat([{ pts: [[0, sat], [2, sat]], color: "#9B2335", dash: [2, 4], width: 1 }, { pts: [[0, -sat], [2, -sat]], color: "#9B2335", dash: [2, 4], width: 1 }]), legend: [["#C0631B", "Vin"], ["#028090", "Vout"], ["#9B2335", "±Vsat"]].concat(m === "comp" ? [["#5B3E96", "Vref"]] : satured ? [["#C5CBD3", "sortie sans saturation"]] : []) });
+  $("info").innerHTML = m === "comp" ? `Basculement quand Vin franchit Vref = ${fr(V2, 2)} V.` : (satured ? `<span class="ko">Saturation :</span> la sortie calculée dépasse ±${fr(sat, 1)} V et se retrouve écrêtée.` : `<span class="ok">Pas de saturation :</span> amplitude de sortie ${fr(Math.abs(G) * A, 2)} V.`);
+  schema(m);
+}
+function schema(m) { const cv = $("sch"), g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = "#1E2430"; g.fillStyle = "#1E2430"; g.lineWidth = 2; g.font = "15px Calibri, Arial";
+  const L = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+  const Rh = (x, y, w, lbl) => { g.strokeRect(x, y - 9, w, 18); g.fillText(lbl, x + w / 2 - 10, y - 14); };
+  const Rv = (x, y, h, lbl) => { g.strokeRect(x - 9, y, 18, h); g.fillText(lbl, x + 14, y + h / 2 + 5); };
+  const gnd = (x, y) => { L([[x, y], [x, y + 8]]); L([[x - 12, y + 8], [x + 12, y + 8]]); L([[x - 7, y + 13], [x + 7, y + 13]]); L([[x - 2, y + 18], [x + 2, y + 18]]); };
+  const ax = 280, ay = 130; L([[ax, ay - 50], [ax, ay + 50], [ax + 90, ay], [ax, ay - 50]]); g.fillText("−", ax + 8, ay - 22); g.fillText("+", ax + 8, ay + 30); const mi = ay - 25, pl = ay + 25, out = [ax + 90, ay];
+  L([out, [500, ay]]); g.fillText("Vout", 505, ay + 5);
+  if (m === "inv" || m === "som") { L([[ax, mi], [220, mi]]); Rh(140, mi, 60, "R1"); L([[60, mi], [140, mi]]); L([[200, mi], [220, mi]]); g.fillText("Vin", 20, mi + 5);
+    if (m === "som") { L([[220, mi], [220, mi + 45 - 45]]); Rh(140, mi + 50, 60, "R1"); L([[60, mi + 50], [140, mi + 50]]); L([[200, mi + 50], [220, mi + 50], [220, mi]]); g.fillText("V2", 25, mi + 55); }
+    L([[220, mi], [220, 40], [350, 40]]); Rh(350, 40, 60, "R2"); L([[410, 40], [440, 40], [440, ay]]); L([[ax, pl], [250, pl], [250, pl + 20]]); gnd(250, pl + 20); }
+  if (m === "ninv") { L([[60, pl], [ax, pl]]); g.fillText("Vin", 20, pl + 5); L([[ax, mi], [220, mi], [220, 40], [350, 40]]); Rh(350, 40, 60, "R2"); L([[410, 40], [440, 40], [440, ay]]); L([[220, mi], [220, mi + 20]]); Rv(220, mi + 20, 50, "R1"); L([[220, mi + 70], [220, 215]]); gnd(220, 215); }
+  if (m === "suiv") { L([[60, pl], [ax, pl]]); g.fillText("Vin", 20, pl + 5); L([[ax, mi], [240, mi], [240, 40], [440, 40], [440, ay]]); }
+  if (m === "comp") { L([[60, pl], [ax, pl]]); g.fillText("Vin", 20, pl + 5); L([[60, mi], [ax, mi]]); g.fillText("Vref", 15, mi + 5); }
+}
+["m", "r1", "r2", "a", "o", "v2", "vcc"].forEach((i) => $(i).oninput = draw); draw();
+</script>
+
+</main>
+<footer class="foot">Ressources pédagogiques libres : électronique, réseaux, cybersécurité, IA</footer>
+</body>
+</html>
